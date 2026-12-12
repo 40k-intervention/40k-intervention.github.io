@@ -369,3 +369,4 @@ dialog.narrow{max-width:min(560px,96vw)}
 .synbadge{display:inline-flex;align-items:center;color:var(--ok);margin-left:6px;cursor:help;vertical-align:-2px}
 .or .ft .det{margin-left:auto}
 .or .ft .det + .add{margin-left:0}
+.tlist li{position:relative}

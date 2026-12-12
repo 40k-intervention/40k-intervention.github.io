@@ -685,9 +685,29 @@ function renderTeam() {
   $('#checks').innerHTML = checks().map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
 }
 $('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
+// Nouveau leader : il passe en tête de liste, avec une animation de glissement (FLIP) des lignes.
+function setLeader(i) {
+  const lis = [...$('#tAgents').children], before = lis.map(li => li.getBoundingClientRect().top);
+  const order = [i, ...team.agents.map((_, k) => k).filter(k => k !== i)];
+  team.agents = order.map(k => team.agents[k]);
+  team.leader = 0;
+  changed(`${AG.get(team.agents[0]).nom} est le nouveau leader.`);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  [...$('#tAgents').children].forEach((li, p) => {
+    const dy = before[order[p]] - li.getBoundingClientRect().top;
+    if (!dy && p) return;
+    li.animate(p === 0
+      ? [{ transform: `translateY(${dy}px) scale(1.04)`, zIndex: 2 }, { transform: 'translateY(0) scale(1.06)', offset: .7, zIndex: 2 }, { transform: 'none', zIndex: 2 }]
+      : [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: p === 0 ? 520 : 420, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  });
+}
 $('#team').addEventListener('click', e => {
   const l = e.target.closest('[data-lead]'), r = e.target.closest('[data-rm]'), ro = e.target.closest('[data-rmo]');
-  if (l) { team.leader = team.leader === +l.dataset.lead ? -1 : +l.dataset.lead; changed(); }
+  if (l) {
+    const i = +l.dataset.lead;
+    if (team.leader === i) { team.leader = -1; changed(); }
+    else setLeader(i);
+  }
   if (r) removeAgent(+r.dataset.rm);
   if (ro) toggleOrdre(+ro.dataset.rmo);
 });
