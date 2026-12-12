@@ -294,7 +294,7 @@ function agentCard(a) {
     ? `<button class="cardimg-btn" data-open="${a.id}" style="all:unset;cursor:zoom-in;display:block">${imgTag(a.sain.img, 'Carte de ' + a.nom, 'cardimg', 'cardimg', 'loading="lazy"')}</button>`
     : `<div class="bd"><div class="kw">${esc(a.mots.join(' · '))}</div><div class="stats">${statsHtml(a.sain)}</div>
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
-       <div class="badges">${a.valide ? '<span class="bdg ok">équilibrage validé</span>' : ''}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
+       <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
   return `<article class="ag${n ? ' in' : ''}">${head}${body}<div class="ft">
     <button data-open="${a.id}">Détails</button>
     <button class="add" data-add="${a.id}" title="${off ? 'Autre faction que ton équipe' : ''}">${n ? `Ajouter (déjà ×${n})` : 'Ajouter'}</button></div></article>`;
@@ -366,7 +366,7 @@ function openAgent(id, wounded = false) {
       <div class="tog seg" role="group" aria-label="Profil"><button data-w="0" aria-pressed="${!wounded}">Sain</button><button data-w="1" aria-pressed="${wounded}">Estropié${diff ? '' : ' (identique)'}</button></div>
       <div class="kw">${esc(a.mots.join(' · '))}</div>
       <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
-      <div class="badges">${a.valide ? '<span class="bdg ok">équilibrage validé</span>' : ''}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
+      <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
       ${teams.length ? `<p class="small mute" style="margin-top:10px">Teams préconstruites : ${esc(teams.join(', '))}</p>` : ''}
       <div class="row"><button class="pri" data-add="${a.id}" data-close>${n ? `Ajouter (déjà ×${n})` : 'Ajouter à mon équipe'}</button></div>
