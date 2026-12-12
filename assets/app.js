@@ -172,7 +172,8 @@ function toggleOrdre(id) {
 }
 function loadTeam(t, withAlt) {
   if ((team.agents.length || team.ordres.length) && !confirm(`Remplacer l'équipe actuelle par « ${t.nom} » ?`)) return;
-  team = { nom: t.nom, agents: [...t.agents, ...(withAlt ? t.alternatifs : [])], leader: 0, ordres: [...t.ordres] };
+  team = { nom: t.nom, agents: [...t.agents, ...(withAlt ? t.alternatifs : [])], leader: -1, ordres: [...t.ordres] };
+  team.leader = Math.max(0, team.agents.findIndex(x => AG.get(x).leader));
   changed(`« ${t.nom} » chargée.`);
 }
 
@@ -548,7 +549,7 @@ function renderTeam() {
   $('#teamFaction').textContent = fac ? `Faction : ${fac} · ${team.agents.length} agent${team.agents.length > 1 ? 's' : ''}` : '';
   $('#tAgents').innerHTML = team.agents.map((id, i) => {
     const a = AG.get(id), L = team.leader === i;
-    return `<li><button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>
+    return `<li>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   $('#tOrdres').innerHTML = team.ordres.map((id, i) => {
