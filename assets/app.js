@@ -460,8 +460,8 @@ function renderList() {
 }
 
 /* ------------------------------------------------------------------ animation d'ajout : la carte vole jusqu'à l'équipe */
-function flyToTeam(from, img, a) {
-  const li = $('#tAgents').lastElementChild;
+function flyToTeam(from, img, a, target) {
+  const li = target || $('#tAgents').lastElementChild;
   const visible = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
   const to = visible(li) || visible($('#fab'));
   if (li) { li.classList.remove('just'); void li.offsetWidth; li.classList.add('just'); }
@@ -469,6 +469,7 @@ function flyToTeam(from, img, a) {
   const g = document.createElement('div');
   g.className = 'flyer';
   g.innerHTML = img ? `<img src="${img}" alt="">` : `<span>${esc(a.nom)}</span>`;
+  if (!img && from.height > 220) { g.style.top = (from.top + from.height / 2 - 60) + 'px'; g.style.height = '120px'; from = { left: from.left, top: from.top + from.height / 2 - 60, width: from.width, height: 120 }; }
   Object.assign(g.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
   document.body.append(g);
   const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
@@ -491,7 +492,11 @@ document.addEventListener('click', e => {
     flyToTeam(from, img, AG.get(+t.dataset.add));
   }
   else if (t.dataset.open) { e.preventDefault(); openAgent(+t.dataset.open); }
-  else if (t.dataset.ordre) toggleOrdre(+t.dataset.ordre);
+  else if (t.dataset.ordre) {
+    const id = +t.dataset.ordre, adding = !team.ordres.includes(id), from = t.closest('.or')?.getBoundingClientRect();
+    toggleOrdre(id);
+    if (adding && from) { const o = OR.get(id); flyToTeam(from, '', { nom: o.tactique + ' // ' + o.commandement }, (li => li && !li.offsetParent ? li.closest('details')?.querySelector('summary') : li)($(`#tOrdres [data-rmo="${id}"]`)?.closest('li'))); }
+  }
   else if (t.dataset.load) loadTeam(D.teams[+t.dataset.load], false);
   else if (t.dataset.loadalt) loadTeam(D.teams[+t.dataset.loadalt], true);
 });

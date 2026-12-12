@@ -332,3 +332,8 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .or .half .tm{color:#4a4a4a}
 .or .half .fs{color:#4a4a4a}
 .or .half + .half{border-top:1px solid #b9b9b4}
+
+/* carte d'ordre déjà dans l'équipe : grisée */
+.or.in .half{filter:grayscale(1) brightness(.62)}
+.or.in{border-color:var(--line);box-shadow:none}
+.or.in .ft .add{background:var(--black);border-color:var(--black)}
