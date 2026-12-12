@@ -103,12 +103,15 @@ function refsIn(html) {
 for (const o of D.ordres) o.refs = refsIn(o.descTac + o.descCom);
 for (const a of D.agents) a.refs = refsIn([...a.sain.capas, ...a.estropie.capas].map(c => c.texte).join(' '));
 // [{ k, label, n }] : n = agents de l'équipe qui portent ce mot-clé
-const synInfo = x => x.refs.map(k => ({ k, label: ALLKW.get(k), n: team.agents.filter(i => AG.get(i).mots.some(m => kwKey(m) === k)).length }));
+const synInfo = x => x.refs.map(k => {
+  const who = team.agents.filter(i => AG.get(i).mots.some(m => kwKey(m) === k)).map(i => AG.get(i).nom);
+  return { k, label: ALLKW.get(k), n: who.length, who };
+});
 const hasSyn = x => team.agents.length > 0 && synInfo(x).some(r => r.n > 0);
 function synHtml(x) {
   const r = synInfo(x); if (!r.length) return '';
   const tot = team.agents.length;
-  return `<div class="synline"><b>Synergie :</b> ${r.map(({ label, n }) => n ? `<span class="syn-on">${esc(label)} (${n}/${tot})</span>` : `<span class="syn-off">${esc(label)}</span>`).join(', ')}</div>`;
+  return `<div class="synline"><b>Synergie :</b> ${r.map(({ label, n, who }) => n ? `<span class="syn-on" tabindex="0" data-tip="${esc(who.join('\n'))}" aria-label="${esc(label)} : ${esc(who.join(', '))}">${esc(label)} (${n}/${tot})</span>` : `<span class="syn-off">${esc(label)}</span>`).join(', ')}</div>`;
 }
 // étoile aux pointes arrondies, placée dans le bouton « Détails »
 const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3.1-5.4 3.1 1.2-6-4.5-4.2 6.1-.7z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';

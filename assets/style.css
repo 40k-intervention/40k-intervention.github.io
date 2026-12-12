@@ -384,3 +384,8 @@ dialog.narrow{max-width:min(560px,96vw)}
 .st b.up{color:var(--ok)}
 .added{color:var(--ok)}
 .added b{color:inherit}
+
+/* infobulle des synergies : agents de l'équipe concernés */
+.syn-on[data-tip]{position:relative;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+.syn-on[data-tip]:hover::after,.syn-on[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;
+  white-space:pre;background:var(--black);color:#fff;font:500 13px/1.4 Inter,sans-serif;padding:6px 9px;border-radius:6px;border:1px solid var(--ok);box-shadow:0 6px 18px #000a}
