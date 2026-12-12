@@ -428,12 +428,34 @@ function agentCard(a) {
     <button data-open="${a.id}">Détails</button>
     ${addBtn(a, 'add', 'Ajouter')}</div></article>`;
 }
+// Couleur du bandeau d'une moitié de carte d'ordre (classe CSS)
+function halfKind(o, cls) {
+  const t = norm(cls === 'tac' ? o.typeTac : o.typeCom), d = norm(cls === 'tac' ? o.descTac : o.descCom);
+  if (/benediction/.test(t)) return 'benediction';
+  if (/ordre imperial/.test(t)) return 'imperial';
+  if (o.cats.includes('Lames de Khaine')) return /\bvengeur/.test(d) ? 'vengeur' : /\bbanshee/.test(d) ? 'banshee' : /\bscorpion/.test(d) ? 'scorpion' : '';
+  return o.cats.includes('Classique') ? 'cl-' + cls : '';
+}
+const halfType = (o, cls) => { const t = cls === 'tac' ? o.typeTac : o.typeCom; return t ? prettyType(t) : cls === 'tac' ? 'Tactique de bataille' : 'Commandement'; };
+function ordreHalves(o) {
+  const half = (cls, nom, tm, d) => `<div class="half ${cls} ${halfKind(o, cls)}"><div class="ban"><small>${esc(halfType(o, cls))}</small>${esc(nom)}</div><div class="tm">Activation : ${rich(tm) || '—'}</div><div class="txt">${rich(d)}</div></div>`;
+  return half('tac', o.tactique, o.timingTac, o.descTac) + half('com', o.commandement, o.timingCom, o.descCom);
+}
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o, kw), used = ordreTeams.get(o.id);
-  const half = (cls, typ, nom, tm, d) => `<div class="half ${cls}${/benediction/.test(norm(cls === 'tac' ? o.typeTac : o.typeCom)) ? ' benediction' : ''}${/ordre imperial/.test(norm(cls === 'tac' ? o.typeTac : o.typeCom)) ? ' imperial' : ''}${o.cats.includes('Lames de Khaine') ? (/\bvengeur/.test(norm(d)) ? ' vengeur' : /\bbanshee/.test(norm(d)) ? ' banshee' : /\bscorpion/.test(norm(d)) ? ' scorpion' : '') : ''}"><div class="ban"><small>${typ}</small>${esc(nom)}</div><div class="tm">Activation : ${rich(tm) || '—'}</div><div class="txt">${rich(d)}</div></div>`;
-  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${half('tac', 'Tactique de bataille', o.tactique, o.timingTac, o.descTac)}${half('com', 'Commandement', o.commandement, o.timingCom, o.descCom)}
+  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}
     <div class="ft">${syn.length ? `<span class="syn">Synergie : ${esc(syn.join(', '))}</span>` : ''}${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
     <button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
+}
+// Détail d'une carte d'ordre (depuis la colonne de l'équipe)
+function openOrdre(id) {
+  const o = OR.get(id), inT = team.ordres.includes(id), used = ordreTeams.get(id), syn = synergy(o, teamKw());
+  $('#dlgBody').innerHTML = `<div class="dlgo"><div class="head"><h2>${esc(o.tactique)} // ${esc(o.commandement)}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
+    <article class="or${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}</article>
+    <p class="small mute">Type : ${esc(o.cats.join(', '))}${used ? ' · Teams préconstruites : ' + esc(used.join(', ')) : ''}${syn.length ? ' · Synergie : ' + esc(syn.join(', ')) : ''}</p>
+    <div class="row"><button class="${inT ? '' : 'pri'}" data-ordre="${id}" data-close>${inT ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button></div></div>`;
+  $('#dlg').classList.add('narrow');
+  if (!$('#dlg').open) $('#dlg').showModal();
 }
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
@@ -535,8 +557,19 @@ const peek = document.createElement('div');
 peek.className = 'peek'; peek.setAttribute('aria-hidden', 'true'); peek.hidden = true;
 document.body.append(peek);
 function showPeek(li) {
+  const r = li.getBoundingClientRect(), oid = +li.querySelector('[data-openo]')?.dataset.openo;
+  if (oid) {                                           // carte d'ordre : rendu complet des deux moitiés
+    const o = OR.get(oid), w = Math.min(380, r.left - 24);
+    if (w < 240) { peek.hidden = true; return; }
+    peek.innerHTML = `<article class="or${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}</article>`;
+    peek.className = 'peek peeko'; peek.hidden = false; peek.style.width = w + 'px';
+    const h = peek.offsetHeight;
+    Object.assign(peek.style, { left: (r.left - w - 12) + 'px', top: Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px' });
+    return;
+  }
   const id = +li.querySelector('[data-open]')?.dataset.open; if (!id) return;
-  const a = AG.get(id), r = li.getBoundingClientRect();
+  const a = AG.get(id);
+  peek.className = 'peek';
   peek.innerHTML = imgTag(a.sain.img, '', 'peekimg', 'remove');
   peek.hidden = false;
   const w = Math.min(420, r.left - 24), h = w * 1203 / 1800;
@@ -545,10 +578,14 @@ function showPeek(li) {
 }
 $('#tAgents').addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li && e.pointerType === 'mouse') showPeek(li); });
 $('#tAgents').addEventListener('pointerleave', () => { peek.hidden = true; });
+$('#tOrdres').addEventListener('pointerover', e => { const li = e.target.closest('li.oli'); if (e.pointerType !== 'mouse') return; if (li) showPeek(li); else peek.hidden = true; });
+$('#tOrdres').addEventListener('pointerleave', () => { peek.hidden = true; });
+$('#tOrdres').addEventListener('click', e => { peek.hidden = true; const b = e.target.closest('[data-openo]'); if (b) openOrdre(+b.dataset.openo); });
 $('#tAgents').addEventListener('click', () => { peek.hidden = true; });
 
 /* ------------------------------------------------------------------ détail d'un agent */
 function openAgent(id, wounded = false) {
+  $('#dlg').classList.remove('narrow');
   const a = AG.get(id), p = wounded ? a.estropie : a.sain, n = team.agents.filter(i => i === id).length;
   const teams = agentTeams.get(id) || [];
   const diff = JSON.stringify(a.sain.capas) !== JSON.stringify(a.estropie.capas) || ['pv', 'nc', 'vc', 'nt', 'vt', 'vd', 'mv'].some(k => a.sain[k] !== a.estropie[k]);
@@ -597,7 +634,7 @@ function renderTeam() {
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   const { alloc, cover } = freeInfo();
-  const oli = (id, extra) => { const o = OR.get(id); return `<li><span class="n">${esc(o.tactique)} // ${esc(o.commandement)}</span>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
+  const oli = (id, extra) => { const o = OR.get(id); return `<li class="oli"><button class="n on" data-openo="${id}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
   const groups = [...alloc].map(([cat, { n, label }]) => {
     const ids = team.ordres.filter((id, i) => cover[i] === cat), full = ids.length >= n;
     return `<li class="fgrp"><details data-cat="${esc(cat)}"${freeClosed.has(cat) ? '' : ' open'}><summary><span>${esc(label)} gratuites</span><span class="cnt${full ? ' full' : ''}">${ids.length}/${n}</span></summary>

@@ -337,3 +337,21 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .or.in .half{filter:grayscale(1) brightness(.62)}
 .or.in{border-color:var(--line);box-shadow:none}
 .or.in .ft .add{background:var(--black);border-color:var(--black)}
+
+/* cartes d'ordre dans la colonne de l'équipe : deux lignes colorées, cliquables, aperçu au survol */
+#tOrdres li.oli{align-items:stretch}
+#tOrdres .on{flex:1;display:flex;flex-direction:column;gap:3px;background:none;border:0;padding:2px 0;min-height:0;text-align:left;cursor:zoom-in;font-size:13px;line-height:1.2;align-items:stretch}
+#tOrdres .on:hover .oh{filter:brightness(1.15)}
+#tOrdres .oh{display:block;padding:3px 7px;border-radius:4px;color:#fff;font:500 13px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+#tOrdres li.oli .p,#tOrdres li.oli > button[data-rmo]{align-self:center}
+.oh.tac{background:#8c6b3c}.oh.com{background:#4f7f45}
+.oh.cl-tac{background:#e35d00}.oh.cl-com{background:#b3191f}
+.oh.benediction{background:#e8a90c;text-shadow:0 1px 2px #0007}.oh.imperial{background:#4b5320}
+.oh.vengeur{background:#1f5fae}.oh.banshee{background:#b08452}.oh.scorpion{background:#3f7d3a}
+.peek.peeko{border-radius:12px;background:#1f2124}
+.peek.peeko .or{border:0;border-radius:0}
+dialog.narrow{max-width:min(560px,96vw)}
+.dlgo{padding:16px;display:flex;flex-direction:column;gap:10px}
+.dlgo .head{display:flex;gap:10px;align-items:start;background:var(--black);margin:-16px -16px 0;padding:12px 16px;border-radius:14px 14px 0 0}
+.dlgo .head h2{font-size:20px}.dlgo .head .x{margin-left:auto}
+.dlgo .or .txt{font-size:14px}
