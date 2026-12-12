@@ -40,6 +40,7 @@ const RULES = [
   ['Indirecte', /indirecte/, 'Peut cibler une case vide et ignore le couvert.'],
   ['Létalité', /letalite/, "Lors d'une attaque au corps à corps de cet agent, pour chaque tranche de 2 blessures subies par l'agent adverse, infligez 1 blessure supplémentaire."],
   ['Lourd', /\blourd\b/, "Cet agent ne peut pas tirer lors de la même activation où il a fait 2 mouvements ou plus."],
+  ['Mercenaire', /(?!)/, "Cet agent peut être inclus dans une équipe de n'importe quelle faction. Il reste visible quelle que soit la faction filtrée."],
   ['Pénétration d’armure', /penetration d.?armure\s*(\d)?/, "Pénétration d'armure X : lorsque cet agent effectue une attaque, la cible fait son jet opposé avec X dés en moins.", true],
   ['Perçant', /percant\s*(\d)?/, "Perçant 1 : lors d'un tir de cet agent préparé, avant que la cible ne lance son jet de défense, vous pouvez défausser une réussite pour lui infliger 1 blessure.\nPerçant 2 : même chose en défaussant deux réussites pour infliger 3 blessures.", true],
   ['Pistolet', /\bpistolet\s*(?:\(|:|$|\n)/m, 'Peut être utilisé même si le porteur est engagé.'],
@@ -57,6 +58,7 @@ for (const a of D.agents) {
     while ((m = g.exec(txt))) { hit = true; if (hasX && m[1]) xs.add(+m[1]); }
     if (hit) a.regles.set(k, [...xs].sort((x, y) => x - y));
   }
+  if (a.mercenaire) a.regles.set('Mercenaire', []);   // règle portée par le nom de capacité, pas par son texte
 }
 const inTeam = id => team.agents.filter(i => i === id).length;
 // libellé et état du bouton d'ajout
@@ -358,7 +360,7 @@ function matcher(skip) {
   if (tab === 'agents') {
     const fac = teamFaction(), rem = remaining(), tm = f.team !== '' ? D.teams[+f.team] : null, [lo, hi] = ptsBounds(f);
     return a => qok(a)
-      && (skip === 'faction' || !f.faction.size || f.faction.has(a.faction))
+      && (skip === 'faction' || !f.faction.size || f.faction.has(a.faction) || a.mercenaire)   // mercenaires : jouables dans toutes les factions
       && a.pts >= lo && a.pts <= hi
       && [...f.mots].every(m => a.mots.includes(m))
       && (skip === 'socle' || !f.socle.size || f.socle.has(a.socle))
