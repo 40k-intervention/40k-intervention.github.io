@@ -315,3 +315,7 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .grid.ordres{grid-auto-rows:auto;row-gap:12px}
 .grid.ordres > .or{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
 .grid.ordres > .or .ft{align-self:end}
+
+/* cartes d'ordre classiques : tactique en orange, commandement en rouge */
+.or.classique .tac .ban{background:#e35d00;color:#fff}
+.or.classique .com .ban{background:#b3191f;color:#fff}
