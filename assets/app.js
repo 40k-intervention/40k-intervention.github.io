@@ -601,7 +601,7 @@ const tiltOK = matchMedia('(hover:hover) and (prefers-reduced-motion:no-preferen
 let tiltEl = null;
 $('#list').addEventListener('pointermove', e => {
   if (!tiltOK.matches || e.pointerType !== 'mouse') return;
-  const c = e.target.closest('.cards > .ag, .cards > .tm-card');
+  const c = e.target.closest('.cards > .ag, .cards > .tm-card, .ordres > .or');
   if (tiltEl && tiltEl !== c) untilt();
   if (!c) return;
   const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
