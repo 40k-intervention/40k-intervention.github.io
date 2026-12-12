@@ -319,3 +319,6 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 /* cartes d'ordre classiques : tactique en orange, commandement en rouge */
 .or.classique .tac .ban{background:#e35d00;color:#fff}
 .or.classique .com .ban{background:#b3191f;color:#fff}
+
+/* bandeau Bénédiction de Martyr : jaune légèrement orangé */
+.or .benediction .ban{background:#e8a90c;color:#fff;text-shadow:0 1px 2px #0007}
