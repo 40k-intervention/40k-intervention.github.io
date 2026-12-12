@@ -382,3 +382,5 @@ dialog.narrow{max-width:min(560px,96vw)}
 /* stats de la carte estropiée comparées à la carte saine */
 .st b.down{color:var(--err)}
 .st b.up{color:var(--ok)}
+.added{color:var(--ok)}
+.added b{color:inherit}

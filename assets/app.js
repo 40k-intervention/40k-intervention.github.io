@@ -122,11 +122,18 @@ const ICONS = {
   mission: ['✦', 'action de mission'], hp: ['♥', 'point de vie'], '6_side': ['6', 'résultat de 6', 'd6'], '1_side': ['1', 'résultat de 1', 'd6'],
   ready: ['✓', 'se préparer'], bait_token: ['◎', 'jeton appât'], ready_token: ['✓', 'jeton prêt']
 };
+// Face estropiée : les phrases absentes de la même capacité sur la carte saine sont balisées <add> (affichées en vert).
+function markAdded(txt, saneTxt) {
+  if (saneTxt == null || txt === saneTxt) return txt;
+  const key = x => norm(x).replace(/\s+/g, ' ');
+  const known = new Set(String(saneTxt).split(/(?<=[.!?])\s+|\n/).map(key).filter(Boolean));
+  return String(txt).split(/((?<=[.!?])\s+|\n)/).map(part => /^\s*$/.test(part) || known.has(key(part)) ? part : `<add>${part}</add>`).join('');
+}
 function rich(s, nom) {
   if (!s) return '';
   s = String(s).replace(/<<img/g, '<img').replace(/@\[nom\]/g, nom || 'cet agent');
   let out = '', last = 0, stack = [];
-  const re = /<(\/?)(b|i|fc|fs|br|img)(=[^>]*)?>/g;
+  const re = /<(\/?)(b|i|fc|fs|br|img|add)(=[^>]*)?>/g;
   let m;
   while ((m = re.exec(s))) {
     out += esc(s.slice(last, m.index)).replace(/\n/g, '<br>');
@@ -144,6 +151,7 @@ function rich(s, nom) {
     else if (tag === 'i') { out += '<i>'; stack.push('</i>'); }
     else if (tag === 'fc') { const c = (arg || '').slice(1).replace(/[^0-9a-f]/gi, ''); out += `<span style="color:#${c}">`; stack.push('</span>'); }
     else if (tag === 'fs') { out += '<span class="fs">'; stack.push('</span>'); }
+    else if (tag === 'add') { out += '<span class="added" title="Ajouté sur la carte estropiée">'; stack.push('</span>'); }
   }
   out += esc(s.slice(last)).replace(/\n/g, '<br>');
   while (stack.length) out += stack.pop();
@@ -652,7 +660,7 @@ function openAgent(id, wounded = false) {
       <div class="kw">${esc(a.mots.join(' · '))}</div>
       <div class="stats" style="margin:8px 0">${statsHtml(p, wounded ? a.sain : null)}</div>
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
-      ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
+      ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(wounded ? markAdded(c.texte, a.sain.capas.find(x => x.nom === c.nom)?.texte) : c.texte, a.nom)}</div>`).join('')}
       ${synHtml(a)}
       ${a.regles.size ? `<details class="rules" open><summary>Mots-clés de règles (${a.regles.size})</summary><dl>${RULES.filter(r => a.regles.has(r[0])).map(([k, , d]) => {
         const xs = a.regles.get(k);
