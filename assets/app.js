@@ -154,7 +154,7 @@ const F = {
   ordres: { q: '', timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
   teams: { q: '', faction: new Set(), sort: 'ordre' }
 };
-let tab = 'agents', view = 'fiche';
+let tab = 'agents', view = 'carte';
 const SORTS = {
   agents: [['faction', 'Faction puis nom'], ['nom', 'Nom'], ['ptsA', 'Points croissants'], ['ptsD', 'Points décroissants'], ['pv', 'Points de vie'], ['mv', 'Mouvement']],
   ordres: [['ordre', 'Ordre du tableur'], ['tac', 'Tactique (A→Z)'], ['com', 'Commandement (A→Z)']],
@@ -392,6 +392,24 @@ $('#viewSeg').addEventListener('click', e => {
   $('#viewSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   renderList();
 });
+
+/* ------------------------------------------------------------------ effet de volume au survol (mode carte) */
+const tiltOK = matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
+let tiltEl = null;
+$('#list').addEventListener('pointermove', e => {
+  if (!tiltOK.matches || e.pointerType !== 'mouse') return;
+  const c = e.target.closest('.cards > .ag, .cards > .tm-card');
+  if (tiltEl && tiltEl !== c) untilt();
+  if (!c) return;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  c.style.setProperty('--ry', ((x - .5) * 16).toFixed(2) + 'deg');
+  c.style.setProperty('--rx', ((.5 - y) * 12).toFixed(2) + 'deg');
+  c.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
+  c.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+  c.classList.add('tilt'); tiltEl = c;
+});
+function untilt() { if (!tiltEl) return; tiltEl.classList.remove('tilt'); tiltEl.style.removeProperty('--rx'); tiltEl.style.removeProperty('--ry'); tiltEl = null; }
+$('#list').addEventListener('pointerleave', untilt);
 
 /* ------------------------------------------------------------------ détail d'un agent */
 function openAgent(id, wounded = false) {
