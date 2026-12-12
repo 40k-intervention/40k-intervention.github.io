@@ -20,6 +20,18 @@ const norm = s => String(s ?? '').replace(/<[^>]+>/g, '').normalize('NFD').repla
 const stripTags = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/@\[nom\]/g, 'cet agent');
 
 const AG = new Map(D.agents.map(a => [a.id, a]));
+// Exemplaires autorisés : « Vous pouvez inclure jusqu'à N … » (Troupes, Créature Subalterne…), sinon 1.
+for (const a of D.agents) {
+  const m = a.sain.capas.map(c => String(c.texte).replace(/<[^>]+>/g, '')).join('\n').match(/inclure jusqu.{1,3}(\d+)/i);
+  a.max = m ? +m[1] : 1;
+}
+const inTeam = id => team.agents.filter(i => i === id).length;
+// libellé et état du bouton d'ajout
+function addBtn(a, cls, first) {
+  const n = inTeam(a.id), full = n >= a.max;
+  const lbl = full ? (a.max > 1 ? `Maximum atteint (${n}/${a.max})` : 'Déjà ajouté') : n ? `Ajouter (${n}/${a.max})` : first;
+  return `<button class="${cls}" data-add="${a.id}"${full ? ' disabled aria-disabled="true"' : ''}${a.max > 1 && !full ? ` title="Jusqu'à ${a.max} exemplaires"` : ''}>${lbl}</button>`;
+}
 const OR = new Map(D.ordres.map(o => [o.id, o]));
 D.teams.forEach((t, i) => t.idx = i);
 
@@ -98,8 +110,8 @@ function checks() {
   dup('tactique', 'tactique de bataille'); dup('commandement', 'commandement');
   if (!team.agents.length) r.push(['w', 'Ajoute des agents depuis la liste.']);
   const cnt = {}; team.agents.forEach(i => cnt[i] = (cnt[i] || 0) + 1);
-  const dups = Object.entries(cnt).filter(([, n]) => n > 1).map(([i, n]) => `${AG.get(+i).nom} ×${n}`);
-  if (dups.length) r.push(['w', `En plusieurs exemplaires : ${dups.join(', ')}. Les règles parlent d'agents différents ; certaines teams préconstruites le font quand même.`]);
+  const over = Object.entries(cnt).filter(([i, n]) => n > AG.get(+i).max).map(([i, n]) => `${AG.get(+i).nom} ×${n} (max ${AG.get(+i).max})`);
+  if (over.length) r.push(['e', `Trop d'exemplaires : ${over.join(', ')}.`]);
   if (team.agents.length && team.leader < 0) r.push(['w', 'Aucun leader désigné (clique sur ☆).']);
   else if (team.leader >= 0 && !AG.get(team.agents[team.leader]).leader) r.push(['w', `${AG.get(team.agents[team.leader]).nom} n'a pas de capacité Leader : il peut être leader, sans bonus.`]);
   const nv = [...new Set(team.agents)].filter(i => !AG.get(i).valide).map(i => AG.get(i).nom);
@@ -109,6 +121,7 @@ function checks() {
 }
 
 function addAgent(id) {
+  if (inTeam(id) >= AG.get(id).max) { say(`${AG.get(id).nom} : maximum atteint.`); return false; }
   team.agents.push(id);
   if (team.leader < 0) { const i = team.agents.findIndex(x => AG.get(x).leader); team.leader = i; }
   changed(`${AG.get(id).nom} ajouté.` + (AG.get(id).valide ? '' : ' Attention : son équilibrage n\'est pas encore validé.'));
@@ -337,9 +350,9 @@ function agentCard(a) {
     : `<div class="bd"><div class="kw">${esc(a.mots.join(' · '))}</div><div class="stats">${statsHtml(a.sain)}</div>
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
-  return `<article class="ag${n ? ' in' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
+  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
     <button data-open="${a.id}">Détails</button>
-    <button class="add" data-add="${a.id}" title="${off ? 'Autre faction que ton équipe' : ''}">${n ? `Ajouter (déjà ×${n})` : 'Ajouter'}</button></div></article>`;
+    ${addBtn(a, 'add', 'Ajouter')}</div></article>`;
 }
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o, kw), used = ordreTeams.get(o.id);
@@ -397,9 +410,10 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-add],[data-open],[data-ordre],[data-load],[data-loadalt]');
   if (!t) return;
   if (t.dataset.add) {
+    if (t.disabled) return;
     const src = t.closest('.ag') || t.closest('.dlg')?.querySelector('.imgs img, .imgs .imgfail') || t;
     const from = src.getBoundingClientRect(), img = src.querySelector?.('img.cardimg')?.currentSrc || (src.tagName === 'IMG' ? src.currentSrc : '');
-    addAgent(+t.dataset.add);
+    if (addAgent(+t.dataset.add) === false) return;
     flyToTeam(from, img, AG.get(+t.dataset.add));
   }
   else if (t.dataset.open) { e.preventDefault(); openAgent(+t.dataset.open); }
@@ -437,6 +451,23 @@ $('#list').addEventListener('pointermove', e => {
 function untilt() { if (!tiltEl) return; tiltEl.classList.remove('tilt'); tiltEl.style.removeProperty('--rx'); tiltEl.style.removeProperty('--ry'); tiltEl = null; }
 $('#list').addEventListener('pointerleave', untilt);
 
+/* ------------------------------------------------------------------ aperçu de la carte au survol de l'équipe */
+const peek = document.createElement('div');
+peek.className = 'peek'; peek.setAttribute('aria-hidden', 'true'); peek.hidden = true;
+document.body.append(peek);
+function showPeek(li) {
+  const id = +li.querySelector('[data-open]')?.dataset.open; if (!id) return;
+  const a = AG.get(id), r = li.getBoundingClientRect();
+  peek.innerHTML = imgTag(a.sain.img, '', 'peekimg', 'remove');
+  peek.hidden = false;
+  const w = Math.min(420, r.left - 24), h = w * 1203 / 1800;
+  if (w < 200) { peek.hidden = true; return; }        // pas la place à gauche (petit écran) : pas d'aperçu
+  Object.assign(peek.style, { width: w + 'px', left: (r.left - w - 12) + 'px', top: Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px' });
+}
+$('#tAgents').addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li && e.pointerType === 'mouse') showPeek(li); });
+$('#tAgents').addEventListener('pointerleave', () => { peek.hidden = true; });
+$('#tAgents').addEventListener('click', () => { peek.hidden = true; });
+
 /* ------------------------------------------------------------------ détail d'un agent */
 function openAgent(id, wounded = false) {
   const a = AG.get(id), p = wounded ? a.estropie : a.sain, n = team.agents.filter(i => i === id).length;
@@ -456,7 +487,7 @@ function openAgent(id, wounded = false) {
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
       ${teams.length ? `<p class="small mute" style="margin-top:10px">Teams préconstruites : ${esc(teams.join(', '))}</p>` : ''}
-      <div class="row"><button class="pri" data-add="${a.id}" data-close>${n ? `Ajouter (déjà ×${n})` : 'Ajouter à mon équipe'}</button></div>
+      <div class="row">${addBtn(a, 'pri', 'Ajouter à mon équipe').replace('<button ', '<button data-close ')}</div>
     </div></div>`;
   $('#dlgBody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => openAgent(id, b.dataset.w === '1'));
   if (!$('#dlg').open) $('#dlg').showModal();
