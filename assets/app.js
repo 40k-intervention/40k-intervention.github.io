@@ -120,6 +120,7 @@ function rich(s, nom) {
 }
 
 /* ------------------------------------------------------------------ équipe */
+const freeClosed = new Set();   // accordéons d'ordres gratuits refermés par l'utilisateur
 let team = { nom: 'Mon équipe', agents: [], leader: -1, ordres: [] };
 
 const teamFaction = () => { const a = team.agents.map(i => AG.get(i)).find(a => !a.mercenaire); return a ? a.faction : null; };
@@ -138,19 +139,24 @@ for (const o of D.ordres) {
   o.cats = sp.length ? [...new Set(sp)] : ['Classique'];
 }
 // Pour chaque carte de l'équipe : null (payante) ou le libellé de la catégorie qui la rend gratuite.
-function freeOrdres() {
-  const left = new Map(), label = new Map();
+// Catégorie gratuite → { n : cartes offertes, label } d'après les agents de l'équipe, et pour chaque carte la catégorie qui la couvre.
+const catLabel = cat => { const o = D.ordres.find(o => o._type.includes(cat)); return prettyType(o ? [o.typeTac, o.typeCom].filter(Boolean).find(t => norm(t).includes(cat)) : cat); };
+function freeInfo() {
+  const alloc = new Map();
   team.agents.forEach((id, i) => AG.get(id).gratuits.forEach(g => {
     if (g.leader && i !== team.leader) return;
-    left.set(g.cat, (left.get(g.cat) || 0) + g.n); label.set(g.cat, g.cat);
+    const c = alloc.get(g.cat) || { n: 0, label: catLabel(g.cat) };
+    c.n += g.n; alloc.set(g.cat, c);
   }));
-  return team.ordres.map(id => {
-    const o = OR.get(id), cat = [...left.keys()].find(c => left.get(c) > 0 && o._type.includes(c));
-    if (!cat) return null;
-    left.set(cat, left.get(cat) - 1);
-    return prettyType([o.typeTac, o.typeCom].filter(Boolean).find(t => norm(t).includes(cat)) || cat);
+  const used = new Map();
+  const cover = team.ordres.map(id => {
+    const o = OR.get(id), cat = [...alloc.keys()].find(c => (used.get(c) || 0) < alloc.get(c).n && o._type.includes(c));
+    if (cat) used.set(cat, (used.get(cat) || 0) + 1);
+    return cat || null;
   });
+  return { alloc, cover };
 }
+const freeOrdres = () => { const { alloc, cover } = freeInfo(); return cover.map(c => c && alloc.get(c).label); };
 const paidCount = () => freeOrdres().filter(f => !f).length;
 const extraCount = () => Math.max(0, paidCount() - 2);
 const ordreCost = () => EXTRA_COST[Math.min(extraCount(), 3)] + (extraCount() > 3 ? 99 : 0);
@@ -164,7 +170,7 @@ function checks() {
   if (tot > MAX_PTS) r.push(['e', `Total de ${tot} pts : ${tot - MAX_PTS} de trop (30 pts maximum, ordres supplémentaires compris).`]);
   const fac = new Set(team.agents.map(i => AG.get(i)).filter(a => !a.mercenaire).map(a => a.faction));
   if (fac.size > 1) r.push(['e', `Agents de factions différentes (${[...fac].join(', ')}) : une équipe n'a qu'une faction, sauf agents à règle Mercenaire.`]);
-  if (team.ordres.length < 2) r.push(['e', `Au moins 2 cartes d'ordre (${team.ordres.length}/2).`]);
+  if (paidCount() < 2) r.push(['e', `Au moins 2 cartes d'ordre de base (${paidCount()}/2)${paidCount() < team.ordres.length ? ', en plus des cartes gratuites' : ''}.`]);
   if (extraCount() > 3) r.push(['e', `${extraCount()} ordres supplémentaires : 3 au maximum.`]);
   const dup = (key, label) => {
     const c = {}; team.ordres.forEach(i => { const k = norm(OR.get(i)[key]); c[k] = (c[k] || 0) + 1; });
@@ -585,14 +591,20 @@ function renderTeam() {
     return `<li${L ? ' class="isleader"' : ''}>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
-  const free = freeOrdres();
-  $('#tOrdres').innerHTML = team.ordres.map((id, i) => {
-    const o = OR.get(id);
-    const fr = free[i], k = free.slice(0, i).filter(f => !f).length;
-    return `<li${fr ? ' class="free"' : ''}><span class="n">${esc(o.tactique)} // ${esc(o.commandement)}</span><span class="p"${fr ? ` title="Gratuite grâce à une capacité (${esc(fr)})"` : ''}>${fr ? 'gratuite · ' + esc(fr) : k < 2 ? 'incluse' : 'supp.'}</span><button data-rmo="${id}" aria-label="Retirer">✕</button></li>`;
-  }).join('') || '<li class="ph">Aucune carte d\'ordre</li>';
+  const { alloc, cover } = freeInfo();
+  const oli = (id, extra) => { const o = OR.get(id); return `<li><span class="n">${esc(o.tactique)} // ${esc(o.commandement)}</span>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
+  const groups = [...alloc].map(([cat, { n, label }]) => {
+    const ids = team.ordres.filter((id, i) => cover[i] === cat), full = ids.length >= n;
+    return `<li class="fgrp"><details data-cat="${esc(cat)}"${freeClosed.has(cat) ? '' : ' open'}><summary><span>${esc(label)} gratuites</span><span class="cnt${full ? ' full' : ''}">${ids.length}/${n}</span></summary>
+      <ul class="tlist">${ids.map(id => oli(id, '')).join('') || `<li class="ph">Ajoute jusqu'à ${n} carte${n > 1 ? 's' : ''} ${esc(label)} depuis l'onglet Cartes d'ordre</li>`}</ul></details></li>`;
+  }).join('');
+  const paid = team.ordres.filter((id, i) => !cover[i]);
+  const base = `<li class="sub"><span>Ordres de base</span><span class="cnt${paid.length >= 2 ? ' full' : ''}">${Math.min(paid.length, 2)}/2</span></li>` +
+    (paid.map((id, k) => oli(id, `<span class="p">${k < 2 ? 'incluse' : 'supp.'}</span>`)).join('') || '<li class="ph">Aucune carte d\'ordre</li>');
+  $('#tOrdres').innerHTML = groups + base;
   $('#checks').innerHTML = checks().map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
 }
+$('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
 $('#team').addEventListener('click', e => {
   const l = e.target.closest('[data-lead]'), r = e.target.closest('[data-rm]'), ro = e.target.closest('[data-rmo]');
   if (l) { team.leader = team.leader === +l.dataset.lead ? -1 : +l.dataset.lead; changed(); }

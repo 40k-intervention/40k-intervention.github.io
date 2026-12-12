@@ -295,3 +295,18 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .tlist li.isleader .n{font-weight:600}
 @media (prefers-reduced-motion:reduce){.tlist li.isleader,.ag.isleader{animation:none}}
 .tlist li.free .p{color:var(--ok);white-space:normal;text-align:right;max-width:45%}
+
+/* ordres gratuits en accordéon */
+#tOrdres .fgrp{display:block;padding:0;border:1px solid var(--ok);background:#1f2124}
+#tOrdres .fgrp summary{display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;font-weight:600;font-size:14px}
+#tOrdres .fgrp summary span:first-child{flex:1}
+#tOrdres .fgrp summary::marker{color:var(--ok)}
+#tOrdres .fgrp .tlist{padding:0 6px 6px}
+#tOrdres .cnt{font:600 13px Inter,sans-serif;color:var(--warn);white-space:nowrap}
+#tOrdres .cnt.full{color:var(--ok)}
+#tOrdres .sub{background:none;border:0;padding:8px 2px 2px;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute)}
+#tOrdres .sub span:first-child{flex:1}
+#tOrdres .fgrp summary{list-style:none}
+#tOrdres .fgrp summary::-webkit-details-marker{display:none}
+#tOrdres .fgrp summary::before{content:"▸";color:var(--ok);transition:transform .15s}
+#tOrdres .fgrp details[open] summary::before{transform:rotate(90deg)}
