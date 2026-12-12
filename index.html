@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Builder Intervention</title>
+<meta name="description" content="Constructeur d'équipes pour Warhammer 40k Intervention : parcourir les agents et les cartes d'ordre, filtrer, composer une équipe de 30 points et l'exporter en texte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header>
+  <h1>Team Builder</h1>
+  <span class="sub">Warhammer 40k Intervention : 30 points, au moins 2 cartes d'ordre</span>
+  <nav class="act">
+    <a class="btn" href="editeur_maps.html">Éditeur de maps</a>
+  </nav>
+</header>
+
+<main>
+  <aside id="filters" aria-label="Filtres">
+    <div class="box">
+      <label class="search"><span class="vh">Rechercher</span>
+        <input id="q" type="search" placeholder="Nom, capacité, mot-clé…" autocomplete="off">
+      </label>
+      <button id="ftog" class="ftog" aria-expanded="false">Filtres et tri</button>
+      <div id="filterBody"></div>
+      <button id="reset" class="link">Réinitialiser les filtres</button>
+    </div>
+  </aside>
+
+  <section id="center">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="agents" aria-selected="true">Agents <span id="cA" class="cnt"></span></button>
+      <button role="tab" data-tab="ordres" aria-selected="false">Cartes d'ordre <span id="cO" class="cnt"></span></button>
+      <button role="tab" data-tab="teams" aria-selected="false">Teams préconstruites <span id="cT" class="cnt"></span></button>
+      <div class="tabtools">
+        <select id="sort" aria-label="Trier"></select>
+        <div class="seg" id="viewSeg" role="group" aria-label="Affichage">
+          <button data-view="fiche" aria-pressed="true">Fiches</button>
+          <button data-view="carte" aria-pressed="false">Cartes</button>
+        </div>
+      </div>
+    </div>
+    <div id="list" class="grid"></div>
+    <p id="empty" class="empty" hidden>Aucun résultat avec ces filtres.</p>
+  </section>
+
+  <aside id="team" aria-label="Mon équipe">
+    <div class="box sticky">
+      <input id="teamName" class="tname" value="Mon équipe" aria-label="Nom de l'équipe" maxlength="60">
+      <div class="gauge"><div id="gBar"></div><span id="gTxt"></span></div>
+      <div id="teamFaction" class="mute small"></div>
+      <h2>Agents</h2>
+      <ul id="tAgents" class="tlist"></ul>
+      <h2>Cartes d'ordre</h2>
+      <ul id="tOrdres" class="tlist"></ul>
+      <ul id="checks" class="checks"></ul>
+      <div class="row">
+        <button id="export" class="pri">Exporter en texte</button>
+        <button id="share">Copier le lien</button>
+        <button id="clear">Vider</button>
+      </div>
+      <p id="msg" class="msg" role="status"></p>
+    </div>
+  </aside>
+</main>
+
+<a id="fab" class="fab" href="#team">Mon équipe · <span id="fabPts">0</span>/30</a>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<dialog id="exp">
+  <div class="exphead"><h2>Export texte</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
+  <textarea id="expTxt" readonly spellcheck="false"></textarea>
+  <div class="row"><button id="copy" class="pri">Copier</button><button id="dl">Télécharger .txt</button></div>
+</dialog>
+
+<footer>Données : Google Sheet « 40k intervention », extrait le <span id="gen"></span>. Site en lecture seule : rien n'est enregistré, l'équipe vit dans l'adresse de la page.</footer>
+
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
