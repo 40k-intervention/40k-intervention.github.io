@@ -264,7 +264,7 @@ button:hover,.btn:hover{border-color:#fff}
 button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!important;border-color:#3a3d41!important;color:#9a9ea2!important;cursor:not-allowed;opacity:1}
 .ag.full .cardimg,.ag.full .hd,.ag.full .bd{filter:grayscale(1) brightness(.6)}
 /* aperçu de la carte au survol de la liste de l'équipe */
-.peek{position:fixed;z-index:40;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--acc),0 16px 40px #000c;animation:peekIn .15s ease-out}
+.peek{position:fixed;z-index:40;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #000,0 16px 40px #000c;animation:peekIn .15s ease-out}
 .peek img{display:block;width:100%;aspect-ratio:1800/1203;object-fit:cover;background:#1f2124}
 @keyframes peekIn{from{opacity:0;transform:translateX(10px)}}
 .ag .ft .add{line-height:1.15}
