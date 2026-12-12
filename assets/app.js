@@ -449,7 +449,7 @@ function teamCard(t) {
 function renderList() {
   const r = filtered(), L = $('#list');
   refreshChips();
-  L.className = 'grid' + (view === 'carte' && tab !== 'ordres' ? ' cards' : '');
+  L.className = 'grid' + (view === 'carte' && tab !== 'ordres' ? ' cards' : '') + (tab === 'ordres' ? ' ordres' : '');
   const kw = teamKw();
   L.innerHTML = r.map(x => tab === 'agents' ? agentCard(x) : tab === 'ordres' ? ordreCard(x, kw) : teamCard(x)).join('');
   $('#empty').hidden = r.length > 0;

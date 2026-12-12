@@ -310,3 +310,8 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 #tOrdres .fgrp summary::-webkit-details-marker{display:none}
 #tOrdres .fgrp summary::before{content:"▸";color:var(--ok);transition:transform .15s}
 #tOrdres .fgrp details[open] summary::before{transform:rotate(90deg)}
+
+/* cartes d'ordre : les bandeaux Commandement d'une même rangée sont alignés (sous-grille) */
+.grid.ordres{grid-auto-rows:auto;row-gap:12px}
+.grid.ordres > .or{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.grid.ordres > .or .ft{align-self:end}
