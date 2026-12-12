@@ -3,6 +3,15 @@
 'use strict';
 const D = window.DATA;
 const IMG = 'output_img/';
+// image compressée (img/*.webp), sinon PNG d'origine (output_img/), sinon message
+const webp = f => 'img/' + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
+window.imgFallback = (el, f, fail) => {
+  if (!el.dataset.fb) { el.dataset.fb = 1; el.src = IMG + encodeURIComponent(f); return; }
+  if (fail === 'remove') el.remove();
+  else el.outerHTML = `<div class="${fail} imgfail">Image absente : ${esc(f)}<br>Téléverse-la dans output_img/.</div>`;
+};
+const imgTag = (f, alt, cls, fail, extra = '') =>
+  `<img class="${cls}" ${extra} src="${webp(f)}" alt="${esc(alt)}" onerror="imgFallback(this,'${f.replace(/'/g, "\\'")}','${fail}')">`;
 const MAX_PTS = 30;
 const EXTRA_COST = [0, 2, 4, 8];            // ordres supplémentaires : 1 = 2 pts, 2 = 4 pts, 3 = 8 pts
 const $ = (s, r = document) => r.querySelector(s);
@@ -256,7 +265,7 @@ function agentCard(a) {
   const fac = teamFaction(), off = fac && !a.mercenaire && a.faction !== fac;
   const head = `<button class="hd" data-open="${a.id}"><span class="nm">${esc(a.nom)}</span><span class="pts">${a.pts}<small> pts</small></span></button>`;
   const body = view === 'carte'
-    ? `<button class="cardimg-btn" data-open="${a.id}" style="all:unset;cursor:zoom-in;display:block"><img class="cardimg" loading="lazy" src="${IMG + a.sain.img}" alt="Carte de ${esc(a.nom)}" onerror="this.outerHTML='<div class=&quot;cardimg imgfail&quot;>Image absente : ${IMG + a.sain.img}</div>'"></button>`
+    ? `<button class="cardimg-btn" data-open="${a.id}" style="all:unset;cursor:zoom-in;display:block">${imgTag(a.sain.img, 'Carte de ' + a.nom, 'cardimg', 'cardimg', 'loading="lazy"')}</button>`
     : `<div class="bd"><div class="kw">${esc(a.mots.join(' · '))}</div><div class="stats">${statsHtml(a.sain)}</div>
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '<span class="bdg ok">équilibrage validé</span>' : ''}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
@@ -274,7 +283,7 @@ function ordreCard(o, kw) {
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
   const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
-  const img = view === 'carte' ? `<img loading="lazy" src="${IMG}${encodeURIComponent(t.img)}" alt="Carte de liste ${esc(t.nom)}" style="width:100%;border-radius:8px" onerror="this.remove()">` : '';
+  const img = view === 'carte' ? imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"') : '';
   return `<article class="tm-card">${img}<h3>${esc(t.nom)}</h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>
@@ -322,7 +331,7 @@ function openAgent(id, wounded = false) {
   const diff = JSON.stringify(a.sain.capas) !== JSON.stringify(a.estropie.capas) || ['pv', 'nc', 'vc', 'nt', 'vt', 'vd', 'mv'].some(k => a.sain[k] !== a.estropie[k]);
   $('#dlgBody').innerHTML = `<div class="dlg">
     <div class="imgs"><p class="lbl">Carte ${wounded ? 'estropiée' : 'saine'}</p>
-      <img src="${IMG + p.img}" alt="Carte ${wounded ? 'estropiée' : 'saine'} de ${esc(a.nom)}" onerror="this.outerHTML='<div class=&quot;imgfail&quot; style=&quot;aspect-ratio:1800/1203;background:var(--panel2);border-radius:10px&quot;>Image absente : ${IMG + p.img}<br>Ajoute le dossier output_img au dépôt.</div>'">
+      ${imgTag(p.img, 'Carte ' + (wounded ? 'estropiée' : 'saine') + ' de ' + a.nom, 'bigimg', 'bigimg')}
     </div>
     <div>
       <div class="head"><h2>${esc(a.nom)}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
