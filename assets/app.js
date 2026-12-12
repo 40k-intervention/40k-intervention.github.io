@@ -430,7 +430,7 @@ function agentCard(a) {
 }
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o, kw), used = ordreTeams.get(o.id);
-  const half = (cls, typ, nom, tm, d) => `<div class="half ${cls}${/benediction/.test(norm(cls === 'tac' ? o.typeTac : o.typeCom)) ? ' benediction' : ''}${o.cats.includes('Lames de Khaine') && /\bvengeur/.test(norm(d)) ? ' vengeur' : ''}"><div class="ban"><small>${typ}</small>${esc(nom)}</div><div class="tm">Activation : ${rich(tm) || '—'}</div><div class="txt">${rich(d)}</div></div>`;
+  const half = (cls, typ, nom, tm, d) => `<div class="half ${cls}${/benediction/.test(norm(cls === 'tac' ? o.typeTac : o.typeCom)) ? ' benediction' : ''}${o.cats.includes('Lames de Khaine') ? (/\bvengeur/.test(norm(d)) ? ' vengeur' : /\bbanshee/.test(norm(d)) ? ' banshee' : '') : ''}"><div class="ban"><small>${typ}</small>${esc(nom)}</div><div class="tm">Activation : ${rich(tm) || '—'}</div><div class="txt">${rich(d)}</div></div>`;
   return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${half('tac', 'Tactique de bataille', o.tactique, o.timingTac, o.descTac)}${half('com', 'Commandement', o.commandement, o.timingCom, o.descCom)}
     <div class="ft">${syn.length ? `<span class="syn">Synergie : ${esc(syn.join(', '))}</span>` : ''}${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
     <button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
