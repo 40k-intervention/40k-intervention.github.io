@@ -542,6 +542,9 @@ function renderTeam() {
   $('#gBar').classList.toggle('over', tot > MAX_PTS);
   $('#gTxt').textContent = `${tot} / ${MAX_PTS} pts` + (ordreCost() ? ` (dont ${extraCount() > 3 ? '8+' : ordreCost()} pts d'ordres)` : '');
   const fac = teamFaction();
+  const ic = fac && factionIcon(fac), ti = $('#teamIcon');
+  ti.hidden = !ic;
+  if (ic) { if (ti.getAttribute('src') !== ic) ti.src = ic; ti.title = 'Faction : ' + fac; }
   $('#teamFaction').textContent = fac ? `Faction : ${fac} · ${team.agents.length} agent${team.agents.length > 1 ? 's' : ''}` : '';
   $('#tAgents').innerHTML = team.agents.map((id, i) => {
     const a = AG.get(id), L = team.leader === i;

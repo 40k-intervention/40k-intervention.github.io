@@ -276,3 +276,8 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .dlg .rules dl{margin:0;padding:6px 10px 10px;font-size:13px}
 .dlg .rules dt{font-weight:700;color:var(--acc);margin-top:6px}
 .dlg .rules dd{margin:0}
+
+/* icône de faction à côté du nom de l'équipe */
+.tnamerow{display:flex;align-items:center;gap:10px}
+.tnamerow .tname{flex:1}
+.ticon{width:38px;height:38px;object-fit:contain;flex:none;animation:peekIn .25s ease-out}
