@@ -326,3 +326,9 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .or .banshee .ban{background:#b08452;color:#fff}
 .or .scorpion .ban{background:#3f7d3a;color:#fff}
 .or .imperial .ban{background:#4b5320;color:#fff}
+
+/* cartes d'ordre : textes sur fond gris clair, texte noir ; les bandeaux gardent leur couleur */
+.or .half{background:#d6d6d2;color:#151515}
+.or .half .tm{color:#4a4a4a}
+.or .half .fs{color:#4a4a4a}
+.or .half + .half{border-top:1px solid #b9b9b4}
