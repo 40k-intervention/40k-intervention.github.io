@@ -444,10 +444,24 @@ function filtered() {
   return r;
 }
 
-const stat = (lbl, v, title) => v == null || v === '-' ? '' : `<span class="st" title="${esc(title)}">${lbl} <b>${esc(v)}</b></span>`;
-function statsHtml(p) {
-  return stat('♥', p.pv, 'Points de vie') + (p.nc && p.nc !== '-' ? stat('⚔', `${p.nc}×${p.vc}`, 'Combat : dés × seuil') : '') +
-    (p.nt && p.nt !== '-' ? stat('⌖', `${p.nt}×${p.vt}`, 'Tir : dés × seuil') : '') + stat('⛨', p.vd, 'Défense') + stat('»', p.mv, 'Mouvement');
+// Statistiques ; avec `ref` (profil sain), chaque valeur de la carte estropiée est colorée : vert si meilleure, rouge si moins bonne.
+const numOf = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+function cmpCls(v, r, higherBetter) {
+  if (r == null) return '';
+  const a = numOf(v), b = numOf(r);
+  if (a == null || b == null || a === b) return '';
+  return (a > b) === higherBetter ? 'up' : 'down';
+}
+const part = (v, r, hb) => { const c = cmpCls(v, r, hb); return `<b${c ? ` class="${c}" title="${c === 'up' ? 'Meilleur' : 'Moins bon'} que la carte saine (${esc(r)})"` : ''}>${esc(v)}</b>`; };
+function statsHtml(p, ref) {
+  const R = ref || {};
+  const st = (lbl, title, inner) => `<span class="st" title="${esc(title)}">${lbl} ${inner}</span>`;
+  const has = v => v != null && v !== '-' && v !== '';
+  return (has(p.pv) ? st('♥', 'Points de vie', part(p.pv, ref && R.pv, true)) : '') +
+    (has(p.nc) ? st('⚔', 'Combat : dés × seuil', part(p.nc, ref && R.nc, true) + '×' + part(p.vc, ref && R.vc, false)) : '') +
+    (has(p.nt) ? st('⌖', 'Tir : dés × seuil', part(p.nt, ref && R.nt, true) + '×' + part(p.vt, ref && R.vt, false)) : '') +
+    (has(p.vd) ? st('⛨', 'Défense', part(p.vd, ref && R.vd, false)) : '') +
+    (has(p.mv) ? st('»', 'Mouvement', part(p.mv, ref && R.mv, true)) : '');
 }
 function agentCard(a) {
   const n = team.agents.filter(i => i === a.id).length;
@@ -636,7 +650,7 @@ function openAgent(id, wounded = false) {
       ${a.valide ? '' : '<div class="alert" role="note"><b>⚠ Équilibrage non validé</b>Les caractéristiques et capacités de cet agent peuvent encore changer.</div>'}
       <div class="tog seg" role="group" aria-label="Profil"><button data-w="0" aria-pressed="${!wounded}">Sain</button><button data-w="1" aria-pressed="${wounded}">Estropié${diff ? '' : ' (identique)'}</button></div>
       <div class="kw">${esc(a.mots.join(' · '))}</div>
-      <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
+      <div class="stats" style="margin:8px 0">${statsHtml(p, wounded ? a.sain : null)}</div>
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
       ${synHtml(a)}

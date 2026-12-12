@@ -378,3 +378,7 @@ dialog.narrow{max-width:min(560px,96vw)}
   background:linear-gradient(100deg,transparent,#ffd27a00 10%,#ffe2a0cc 45%,#fff6dd 50%,#ffe2a0cc 55%,transparent 90%);
   transform:skewX(-18deg);animation:goldSweep .55s ease-in-out forwards}
 @keyframes goldSweep{to{left:120%}}
+
+/* stats de la carte estropiée comparées à la carte saine */
+.st b.down{color:var(--err)}
+.st b.up{color:var(--ok)}
