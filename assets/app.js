@@ -337,7 +337,7 @@ function agentCard(a) {
     : `<div class="bd"><div class="kw">${esc(a.mots.join(' · '))}</div><div class="stats">${statsHtml(a.sain)}</div>
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
-  return `<article class="ag${n ? ' in' : ''}">${head}${body}<div class="ft">
+  return `<article class="ag${n ? ' in' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
     <button data-open="${a.id}">Détails</button>
     <button class="add" data-add="${a.id}" title="${off ? 'Autre faction que ton équipe' : ''}">${n ? `Ajouter (déjà ×${n})` : 'Ajouter'}</button></div></article>`;
 }
