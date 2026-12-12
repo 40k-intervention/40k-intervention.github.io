@@ -183,23 +183,45 @@ function ptsSlider(f) {
 }
 const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
 
+const GROUPS = {
+  agents: [['faction', 'Faction', a => a.faction], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle]],
+  ordres: [['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
+  teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))]]]
+};
+// Compte de chaque tag parmi les éléments qui passent les autres filtres ; un tag à 0 disparaît, sauf s'il est sélectionné.
+function groupCounts(key, fn) {
+  const set = F[tab][key], c = count(ITEMS().filter(matcher(key === 'mots' ? null : key)), fn);
+  set.forEach(k => { if (!c.has(k)) c.set(k, 0); });
+  return c;
+}
+const groupHtml = ([key, label, fn, o = {}]) => chipGroup(key, F[tab][key], groupCounts(key, fn), { label, ...o });
+function refreshChips() {
+  const ae = document.activeElement, fk = ae?.classList?.contains('chip') ? [ae.closest('[data-set]').dataset.set, ae.dataset.k] : null;
+  GROUPS[tab].filter(Boolean).forEach(g => {
+    const el = $(`#filterBody [data-set="${g[0]}"]`); if (!el) return;
+    const open = el.querySelector('.chips.open'), t = document.createElement('div');
+    t.innerHTML = groupHtml(g);
+    const n = t.firstElementChild;
+    if (open && n.querySelector('.chips.more')) { n.querySelector('.chips').classList.add('open'); n.querySelector('[data-more]').textContent = 'Réduire'; }
+    el.replaceWith(n);
+  });
+  if (fk) [...document.querySelectorAll(`#filterBody [data-set="${fk[0]}"] .chip`)].find(c => c.dataset.k === fk[1])?.focus();
+}
+
 function renderFilters() {
   const f = F[tab], b = $('#filterBody');
   $('#q').value = f.q;
   if (tab === 'agents') {
     b.innerHTML =
-      chipGroup('faction', f.faction, count(D.agents, a => a.faction), { label: 'Faction' }) +
-      ptsSlider(f) +
-      chipGroup('mots', f.mots, count(D.agents, a => a.mots.filter(m => m !== a.faction)), { label: 'Mots-clés', hint: 'tous requis' }) +
-      chipGroup('socle', f.socle, count(D.agents, a => a.socle), { label: 'Socle' }) +
+      GROUPS.agents.map(g => g ? groupHtml(g) : ptsSlider(f)).join('') +
       `<div class="fgroup"><h3>Team préconstruite</h3><select data-sel="team"><option value="">Toutes</option>${D.teams.map(t => `<option value="${t.idx}" ${String(t.idx) === f.team ? 'selected' : ''}>${esc(t.nom)}</option>`).join('')}</select></div>` +
       `<div class="fgroup"><h3>Options</h3>${chk('valide', 'Équilibrage validé', f.valide)}${chk('leader', 'Avec capacité Leader', f.leader)}${chk('compat', 'Compatible avec mon équipe (faction et points restants)', f.compat)}</div>`;
   } else if (tab === 'ordres') {
     b.innerHTML =
-      chipGroup('timing', f.timing, count(D.ordres, o => [o.timingTac, o.timingCom].map(stripTags)), { label: 'Moment de jeu' }) +
+      groupHtml(GROUPS.ordres[0]) +
       `<div class="fgroup"><h3>Options</h3>${chk('syn', 'En synergie avec mes agents (mots-clés cités)', f.syn)}${chk('used', 'Utilisée par une team préconstruite', f.used)}${chk('inteam', 'Déjà dans mon équipe', f.inteam)}</div>`;
   } else {
-    b.innerHTML = chipGroup('faction', f.faction, count(D.teams, t => [...new Set(t.agents.map(i => AG.get(i).faction))]), { label: 'Faction' });
+    b.innerHTML = groupHtml(GROUPS.teams[0]);
   }
   $('#sort').innerHTML = SORTS[tab].map(([k, l]) => `<option value="${k}" ${f.sort === k ? 'selected' : ''}>${l}</option>`).join('');
   $('#viewSeg').hidden = tab === 'ordres';
@@ -248,36 +270,46 @@ $('#reset').addEventListener('click', () => {
 const teamKw = () => new Set(team.agents.flatMap(i => AG.get(i).mots.map(m => norm(m).replace(/s$/, ''))));
 const synergy = (o, kw) => o._kw.filter(k => kw.has(k));
 
-function filtered() {
+// Prédicat de filtrage. `skip` ignore un groupe de tags (pour compter ses valeurs comme des facettes).
+function matcher(skip) {
   const f = F[tab], q = norm(f.q).split(/\s+/).filter(Boolean);
   const qok = x => q.every(w => x._q.includes(w));
   if (tab === 'agents') {
-    const fac = teamFaction(), rem = remaining(), tm = f.team !== '' ? D.teams[+f.team] : null;
-    let r = D.agents.filter(a => qok(a)
-      && (!f.faction.size || f.faction.has(a.faction))
-      && (([lo, hi]) => a.pts >= lo && a.pts <= hi)(ptsBounds(f))
+    const fac = teamFaction(), rem = remaining(), tm = f.team !== '' ? D.teams[+f.team] : null, [lo, hi] = ptsBounds(f);
+    return a => qok(a)
+      && (skip === 'faction' || !f.faction.size || f.faction.has(a.faction))
+      && a.pts >= lo && a.pts <= hi
       && [...f.mots].every(m => a.mots.includes(m))
-      && (!f.socle.size || f.socle.has(a.socle))
+      && (skip === 'socle' || !f.socle.size || f.socle.has(a.socle))
       && (!f.valide || a.valide) && (!f.leader || a.leader)
       && (!tm || tm.agents.includes(a.id) || tm.alternatifs.includes(a.id))
-      && (!f.compat || ((!fac || a.mercenaire || a.faction === fac) && a.pts <= rem)));
+      && (!f.compat || ((!fac || a.mercenaire || a.faction === fac) && a.pts <= rem));
+  }
+  if (tab === 'ordres') {
+    const kw = teamKw();
+    return o => qok(o)
+      && (skip === 'timing' || !f.timing.size || f.timing.has(stripTags(o.timingTac)) || f.timing.has(stripTags(o.timingCom)))
+      && (!f.syn || synergy(o, kw).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id));
+  }
+  return t => qok(t) && (skip === 'faction' || !f.faction.size || t.agents.some(i => f.faction.has(AG.get(i).faction)));
+}
+const ITEMS = () => ({ agents: D.agents, ordres: D.ordres, teams: D.teams })[tab];
+
+function filtered() {
+  const f = F[tab], r = ITEMS().filter(matcher());
+  if (tab === 'agents') {
     const s = { nom: (a, b) => a.nom.localeCompare(b.nom, 'fr'), faction: (a, b) => a.faction.localeCompare(b.faction, 'fr') || a.nom.localeCompare(b.nom, 'fr'),
       ptsA: (a, b) => a.pts - b.pts || a.nom.localeCompare(b.nom, 'fr'), ptsD: (a, b) => b.pts - a.pts || a.nom.localeCompare(b.nom, 'fr'),
       pv: (a, b) => (b.sain.pv || 0) - (a.sain.pv || 0), mv: (a, b) => (b.sain.mv || 0) - (a.sain.mv || 0) }[f.sort];
     return s ? r.sort(s) : r;
   }
   if (tab === 'ordres') {
-    const kw = teamKw();
-    let r = D.ordres.filter(o => qok(o)
-      && (!f.timing.size || f.timing.has(stripTags(o.timingTac)) || f.timing.has(stripTags(o.timingCom)))
-      && (!f.syn || synergy(o, kw).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id)));
     if (f.sort === 'tac') r.sort((a, b) => a.tactique.localeCompare(b.tactique, 'fr'));
     if (f.sort === 'com') r.sort((a, b) => a.commandement.localeCompare(b.commandement, 'fr'));
     return r;
   }
-  let r = D.teams.filter(t => qok(t) && (!f.faction.size || t.agents.some(i => f.faction.has(AG.get(i).faction))));
-  if (f.sort === 'nom') r = [...r].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  if (f.sort === 'nb') r = [...r].sort((a, b) => b.agents.length - a.agents.length);
+  if (f.sort === 'nom') r.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  if (f.sort === 'nb') r.sort((a, b) => b.agents.length - a.agents.length);
   return r;
 }
 
@@ -319,6 +351,7 @@ function teamCard(t) {
 
 function renderList() {
   const r = filtered(), L = $('#list');
+  refreshChips();
   L.className = 'grid' + (view === 'carte' && tab !== 'ordres' ? ' cards' : '');
   const kw = teamKw();
   L.innerHTML = r.map(x => tab === 'agents' ? agentCard(x) : tab === 'ordres' ? ordreCard(x, kw) : teamCard(x)).join('');
