@@ -231,3 +231,4 @@ button:hover,.btn:hover{border-color:#fff}
 .ag,.or,.tm-card{background:#1f2124;border-color:#16181a}
 .ag .st,.or .st{background:#2d3034;border-color:#3a3e42}
 .bdg.nv{color:var(--err);border-color:var(--err)}
+.bdg,.chip{border-radius:5px}
