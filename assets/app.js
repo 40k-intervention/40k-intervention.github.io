@@ -718,6 +718,14 @@ function setLeader(i) {
   if (!li || matchMedia('(prefers-reduced-motion:reduce)').matches) return moveLeader(i);
   // 1. éclat doré qui balaye l'encart, 2. remontée en tête de liste
   leaderBusy = true;
+  // l'ancien leader perd tout de suite son affichage de leader
+  const old = team.leader >= 0 ? $('#tAgents').children[team.leader] : null;
+  if (old && old !== li) {
+    old.classList.remove('isleader');
+    const os = old.querySelector('.lead');
+    if (os) { os.textContent = '☆'; os.setAttribute('aria-pressed', 'false'); if (!AG.get(team.agents[team.leader]).leader) os.style.visibility = 'hidden'; }
+  }
+  document.querySelectorAll('#list .ag.isleader').forEach(c => c.classList.remove('isleader'));
   li.classList.add('shine');
   const st = li.querySelector('.lead'); if (st) { st.textContent = '★'; st.setAttribute('aria-pressed', 'true'); }
   setTimeout(() => { leaderBusy = false; moveLeader(i); }, 550);
