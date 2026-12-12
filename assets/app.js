@@ -372,10 +372,36 @@ function renderList() {
   $('#cT').textContent = tab === 'teams' ? `${r.length}/${tot.teams}` : tot.teams;
 }
 
+/* ------------------------------------------------------------------ animation d'ajout : la carte vole jusqu'à l'équipe */
+function flyToTeam(from, img, a) {
+  const li = $('#tAgents').lastElementChild;
+  const visible = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
+  const to = visible(li) || visible($('#fab'));
+  if (li) { li.classList.remove('just'); void li.offsetWidth; li.classList.add('just'); }
+  if (!to || !from.width || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const g = document.createElement('div');
+  g.className = 'flyer';
+  g.innerHTML = img ? `<img src="${img}" alt="">` : `<span>${esc(a.nom)}</span>`;
+  Object.assign(g.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+  document.body.append(g);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const sc = Math.max(.08, Math.min(to.width / from.width, to.height / from.height));
+  g.animate([
+    { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1, offset: 0 },
+    { transform: `translate(${dx * .35}px,${dy * .35 - 80}px) scale(.7) rotate(-6deg)`, opacity: 1, offset: .35 },
+    { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(0)`, opacity: .2 }
+  ], { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => g.remove();
+}
+
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-add],[data-open],[data-ordre],[data-load],[data-loadalt]');
   if (!t) return;
-  if (t.dataset.add) addAgent(+t.dataset.add);
+  if (t.dataset.add) {
+    const src = t.closest('.ag') || t.closest('.dlg')?.querySelector('.imgs img, .imgs .imgfail') || t;
+    const from = src.getBoundingClientRect(), img = src.querySelector?.('img.cardimg')?.currentSrc || (src.tagName === 'IMG' ? src.currentSrc : '');
+    addAgent(+t.dataset.add);
+    flyToTeam(from, img, AG.get(+t.dataset.add));
+  }
   else if (t.dataset.open) { e.preventDefault(); openAgent(+t.dataset.open); }
   else if (t.dataset.ordre) toggleOrdre(+t.dataset.ordre);
   else if (t.dataset.load) loadTeam(D.teams[+t.dataset.load], false);

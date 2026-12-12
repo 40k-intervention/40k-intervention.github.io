@@ -252,3 +252,10 @@ button:hover,.btn:hover{border-color:#fff}
 .cards > .ag::after,.cards > .tm-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
   background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),#ffffff40,#ffffff10 30%,transparent 60%);mix-blend-mode:overlay}
 .cards > .tilt::after{opacity:1}
+
+/* animation d'ajout à l'équipe */
+.flyer{position:fixed;z-index:50;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px var(--acc),0 12px 30px #000c;background:#1f2124;display:flex;align-items:center;justify-content:center;transform-origin:center}
+.flyer img{width:100%;height:100%;object-fit:cover;display:block}
+.flyer span{font:600 18px Oswald,sans-serif;text-transform:uppercase;color:#fff;padding:8px}
+@keyframes justAdded{0%{background:var(--acc);border-color:var(--acc);transform:scale(1.04)}100%{background:var(--bg);border-color:var(--line);transform:scale(1)}}
+.tlist li.just{animation:justAdded .9s .55s ease-out}
