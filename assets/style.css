@@ -294,3 +294,4 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .ag.isleader{--lbg:#1f2124}
 .tlist li.isleader .n{font-weight:600}
 @media (prefers-reduced-motion:reduce){.tlist li.isleader,.ag.isleader{animation:none}}
+.tlist li.free .p{color:var(--ok);white-space:normal;text-align:right;max-width:45%}

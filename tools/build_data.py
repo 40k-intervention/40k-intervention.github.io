@@ -116,6 +116,8 @@ def main(path):
             "id": len(ordres) + 1,
             "tactique": clean(r[2]), "descTac": clean(r[4]) or "", "timingTac": clean(r[5]),
             "commandement": clean(r[7]), "descCom": clean(r[9]) or "", "timingCom": clean(r[10]),
+            # type imprimé sur chaque moitié (« COMMANDEMENT : LAMES DE KHAINE », « BÉNÉDICTION DE MARTYR »…)
+            "typeTac": clean(r[1]), "typeCom": clean(r[6]),
         })
     okey = {norm(o["tactique"]) + " // " + norm(o["commandement"]): o["id"] for o in ordres}
 

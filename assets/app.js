@@ -121,7 +121,31 @@ function rich(s, nom) {
 let team = { nom: 'Mon équipe', agents: [], leader: -1, ordres: [] };
 
 const teamFaction = () => { const a = team.agents.map(i => AG.get(i)).find(a => !a.mercenaire); return a ? a.faction : null; };
-const extraCount = () => Math.max(0, team.ordres.length - 2);
+// Ordres gratuits accordés par les capacités : « … sélectionner gratuitement (au maximum) N cartes (d'ordre) X. »
+// Une capacité « Leader - … » ne compte que si l'agent est le leader de l'équipe.
+const NUM = { un: 1, une: 1, deux: 2, trois: 3 };
+for (const a of D.agents) a.gratuits = a.sain.capas.flatMap(c => {
+  const m = norm(c.texte).match(/gratuitement (?:au maximum )?(\d+|une?|deux|trois) cartes? (?:d.ordre )?([^.\n]+?)\s*(?:\.|\n|$)/);
+  return m ? [{ n: +m[1] || NUM[m[1]] || 1, cat: m[2].trim(), leader: /^leader/.test(norm(c.nom)), capa: stripTags(c.nom).replace(/^Leader\s*-\s*/i, '') }] : [];
+});
+for (const o of D.ordres) o._type = norm([o.typeTac, o.typeCom].join(' '));
+// Pour chaque carte de l'équipe : null (payante) ou le libellé de la catégorie qui la rend gratuite.
+function freeOrdres() {
+  const left = new Map(), label = new Map();
+  team.agents.forEach((id, i) => AG.get(id).gratuits.forEach(g => {
+    if (g.leader && i !== team.leader) return;
+    left.set(g.cat, (left.get(g.cat) || 0) + g.n); label.set(g.cat, g.cat);
+  }));
+  return team.ordres.map(id => {
+    const o = OR.get(id), cat = [...left.keys()].find(c => left.get(c) > 0 && o._type.includes(c));
+    if (!cat) return null;
+    left.set(cat, left.get(cat) - 1);
+    const raw = [o.typeTac, o.typeCom].filter(Boolean).find(t => norm(t).includes(cat)) || cat;
+    return raw.split(':').pop().trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toUpperCase()).replace(/ De /g, ' de ');
+  });
+}
+const paidCount = () => freeOrdres().filter(f => !f).length;
+const extraCount = () => Math.max(0, paidCount() - 2);
 const ordreCost = () => EXTRA_COST[Math.min(extraCount(), 3)] + (extraCount() > 3 ? 99 : 0);
 const agentPts = () => team.agents.reduce((s, i) => s + (AG.get(i).pts || 0), 0);
 const totalPts = () => agentPts() + (extraCount() > 3 ? 8 : ordreCost());
@@ -553,9 +577,11 @@ function renderTeam() {
     return `<li${L ? ' class="isleader"' : ''}>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
+  const free = freeOrdres();
   $('#tOrdres').innerHTML = team.ordres.map((id, i) => {
     const o = OR.get(id);
-    return `<li><span class="n">${esc(o.tactique)} // ${esc(o.commandement)}</span><span class="p">${i < 2 ? 'incluse' : 'supp.'}</span><button data-rmo="${id}" aria-label="Retirer">✕</button></li>`;
+    const fr = free[i], k = free.slice(0, i).filter(f => !f).length;
+    return `<li${fr ? ' class="free"' : ''}><span class="n">${esc(o.tactique)} // ${esc(o.commandement)}</span><span class="p"${fr ? ` title="Gratuite grâce à une capacité (${esc(fr)})"` : ''}>${fr ? 'gratuite · ' + esc(fr) : k < 2 ? 'incluse' : 'supp.'}</span><button data-rmo="${id}" aria-label="Retirer">✕</button></li>`;
   }).join('') || '<li class="ph">Aucune carte d\'ordre</li>';
   $('#checks').innerHTML = checks().map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
 }
@@ -588,7 +614,8 @@ function exportText() {
   });
   L.push('');
   L.push(`CARTES D'ORDRE (${team.ordres.length})${extraCount() ? ` · ${extraCount()} supplémentaire${extraCount() > 1 ? 's' : ''} = ${ordreCost() > 8 ? '?' : ordreCost()} pts` : ''}`);
-  team.ordres.forEach(id => { const o = OR.get(id); L.push(`- ${o.tactique} // ${o.commandement}`); });
+  const fr = freeOrdres();
+  team.ordres.forEach((id, i) => { const o = OR.get(id); L.push(`- ${o.tactique} // ${o.commandement}${fr[i] ? ` (gratuite : ${fr[i]})` : ''}`); });
   const pb = checks().filter(c => c[0] !== 'o');
   if (pb.length) { L.push(''); L.push('À VÉRIFIER'); pb.forEach(([k, t]) => L.push(`${k === 'e' ? '✕' : '!'} ${t}`)); }
   L.push('');
