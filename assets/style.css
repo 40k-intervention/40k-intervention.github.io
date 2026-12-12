@@ -226,3 +226,7 @@ button:hover,.btn:hover{border-color:#fff}
 .checks .e{color:var(--err)}
 #gBar{background:color-mix(in srgb,var(--ok) 35%,transparent)}
 #gBar.over{background:color-mix(in srgb,var(--err) 40%,transparent);border-color:var(--err)}
+
+/* encarts de cartes : gris plus sombre que le fond, pour se détacher */
+.ag,.or,.tm-card{background:#1f2124;border-color:#16181a}
+.ag .st,.or .st{background:#2d3034;border-color:#3a3e42}
