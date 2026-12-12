@@ -232,3 +232,4 @@ button:hover,.btn:hover{border-color:#fff}
 .ag .st,.or .st{background:#2d3034;border-color:#3a3e42}
 .bdg.nv{color:var(--err);border-color:var(--err)}
 .bdg,.chip{border-radius:5px}
+.chip[aria-pressed=true]::before{content:"✓";font-weight:700;margin-right:4px}
