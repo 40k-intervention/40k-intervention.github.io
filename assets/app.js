@@ -20,6 +20,14 @@ const norm = s => String(s ?? '').replace(/<[^>]+>/g, '').normalize('NFD').repla
 const stripTags = s => String(s ?? '').replace(/<[^>]+>/g, '').replace(/@\[nom\]/g, 'cet agent');
 
 const AG = new Map(D.agents.map(a => [a.id, a]));
+// Renvois entre colonnes du tableur dans les textes : « @[capa 3 nom] » → nom de la 3e capacité de la même face
+// (« Voie de l'Errance »…). « @[nom] » (nom de l'agent) est remplacé à l'affichage.
+for (const a of D.agents) for (const face of [a.sain, a.estropie]) for (const c of face.capas) {
+  c.texte = String(c.texte ?? '').replace(/@\[\s*capa\s*(\d+)\s*nom\s*\]/gi, (m, n) => {
+    const ref = face.capas[n - 1] || a.sain.capas[n - 1];
+    return ref ? '<b>' + String(ref.nom).replace(/<[^>]+>/g, '').replace(/^Leader\s*-\s*/i, '') + '</b>' : m;
+  });
+}
 // Exemplaires autorisés : « Vous pouvez inclure jusqu'à N … » (Troupes, Créature Subalterne…), sinon 1.
 for (const a of D.agents) {
   const m = a.sain.capas.map(c => String(c.texte).replace(/<[^>]+>/g, '')).join('\n').match(/inclure jusqu.{1,3}(\d+)/i);
