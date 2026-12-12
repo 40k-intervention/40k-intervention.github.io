@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éditeur de maps Intervention</title>
+<meta name="claude:search" content="Éditeur de cartes en grille pour un jeu de figurines d'escarmouche. On peint décors, objectifs, objectifs mobiles et bordures d'obstacles légers ou lourds case par case, avec symétrie, puis on exporte ou importe la carte au format texte. Interface sombre avec une grille quadrillée au centre et des panneaux d'outils.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e6dc,#15181a);--panel:light-dark(#f7f5ef,#1f2427);--line:light-dark(#cfc9b8,#343b40);--ink:light-dark(#1c1f21,#e8e3d4);--mute:light-dark(#5d625f,#9aa19c);--acc:light-dark(#a3161a,#e0453c);--brass:light-dark(#8a6a1c,#d4a63a);--sel:light-dark(#1c1f21,#e8e3d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 18px;border-bottom:3px solid var(--acc)}
+header h1{font-size:30px;letter-spacing:.01em}
+header .sub{color:var(--mute);font-size:14px}
+header .act{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<header>
+  <h1>Éditeur de maps</h1>
+  <span class="sub">Warhammer 40k Intervention : grille, décors, objectifs, bordures</span>
+  <div class="act">
+    <button id="undo" title="Annuler (Ctrl+Z)">↶ Annuler</button>
+    <button id="redo" title="Rétablir (Ctrl+Y)">↷ Rétablir</button>
+    <select id="preset" aria-label="Charger un modèle">
+      <option value="">Charger un modèle…</option>
+      <option value="t1">Terrain 1</option>
+      <option value="t2">Terrain 2</option>
+      <option value="blank">Carte vide</option>
+    </select>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:16px;padding:16px;align-items:start}
+@media(max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)}#out{grid-column:1/-1}}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.box h2{font-size:17px;margin:0 0 10px;color:var(--brass)}
+.box+.box{margin-top:12px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px;padding:6px 8px}
+.tool i{flex:none;width:20px;height:20px;border-radius:4px;display:inline-block;border:1px solid #0004}
+.tool[aria-pressed=true]{border:2px solid var(--sel);font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+.row label{display:flex;align-items:center;gap:6px}
+.row input[type=number]{width:64px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.row input[type=text]{flex:1;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 8px}
+.objs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.objs button{min-height:36px;padding:0;font-weight:600;color:#1c1f21}
+.objs button[aria-pressed=true]{outline:3px solid var(--sel);outline-offset:-3px}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+</style>
+<main>
+<aside>
+  <div class="box">
+    <h2>Outils</h2>
+    <div class="tools" id="tools"></div>
+    <div id="objPick">
+      <div class="objs" id="objs"></div>
+      <div class="row"><label><input type="checkbox" id="stamp" checked> Tampon 3×3 centré</label></div>
+    </div>
+    <p class="hint">Glisser pour peindre. Commencer sur un élément identique l'efface. Clic droit : efface. Bordures : visez le bord de la case.</p>
+  </div>
+  <div class="box">
+    <h2>Symétrie</h2>
+    <select id="sym" style="width:100%">
+      <option value="none">Aucune</option>
+      <option value="rot">Rotation 180°</option>
+      <option value="lr">Miroir gauche ↔ droite</option>
+      <option value="tb">Miroir haut ↔ bas</option>
+    </select>
+    <div class="row"><label for="pairs">Paires</label><input type="text" id="pairs" value="1-3 4-5 6-7 8-9" aria-label="Paires d'objectifs en symétrie"></div>
+    <p class="hint">Un objectif posé reçoit le numéro de sa paire de l'autre côté (2 reste 2).</p>
+  </div>
+  <div class="box">
+    <h2>Carte</h2>
+    <div class="row"><label>Nom <input type="text" id="title" value="Terrain 3"></label></div>
+    <div class="row">
+      <label>L <input type="number" id="w" min="5" max="60" value="27"></label>
+      <label>H <input type="number" id="h" min="5" max="60" value="27"></label>
+      <button id="resize">Appliquer</button>
+    </div>
+    <div class="row"><label>Secteurs tous les <input type="number" id="sec" min="0" max="30" value="9"></label></div>
+    <div class="row"><button id="clear">Tout effacer</button></div>
+  </div>
+</aside>
+
+<style>
+#stage{position:relative}
+#wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;touch-action:none}
+canvas{display:block;margin:0 auto;cursor:crosshair}
+#status{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:14px;color:var(--mute)}
+#status b{color:var(--ink)}
+#warn{margin-top:8px;font-size:14px;color:var(--acc)}
+</style>
+<section id="stage">
+  <div id="wrap"><canvas id="cv" aria-label="Grille de la carte"></canvas></div>
+  <div id="status"><span>Case : <b id="pos">–</b></span><span id="counts"></span></div>
+  <div id="warn"></div>
+</section>
+
+<style>
+#out textarea{width:100%;height:520px;resize:vertical;font:12.5px/1.25 "JetBrains Mono",ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre;overflow:auto}
+#out .row{margin-top:8px}
+#msg{font-size:13px;color:var(--brass);min-height:1.4em;margin-top:6px}
+</style>
+<aside id="out" class="box">
+  <h2>Fichier texte</h2>
+  <textarea id="txt" spellcheck="false" aria-label="Contenu du fichier texte"></textarea>
+  <div class="row">
+    <button class="pri" id="copy">Copier</button>
+    <button id="dl">Télécharger .txt</button>
+  </div>
+  <div class="row">
+    <button id="apply">Charger le texte ci-dessus</button>
+    <label><button id="openBtn" type="button">Ouvrir un .txt…</button><input type="file" id="file" accept=".txt,text/plain" hidden></label>
+  </div>
+  <div id="msg"></div>
+  <p class="hint">Le texte se met à jour à chaque modification. Vous pouvez aussi y coller un plan existant puis « Charger le texte ».</p>
+</aside>
+</main>
+
+<script>
+{
+const PRESETS={
+t1:`Terrain 1
+plan (27x27):
+
+.........#........#........
+.........#........#........
+.........#....M...#........
+....111..#........#...444..
+....111..#....##..##..444..
+....111.###...##......444..
+...G..........##...........
+...G..........##...........
+...###..g....####......##..
+.....D..g......#####...##..
+.....D..g....bb#####.......
+..................##.......
+.......##...222...##.......
+.......##...222...##.......
+.......##...222...##.......
+.......##..................
+.......#####hh....d..G.....
+..##...#####......d..G.....
+..##......####....d..###...
+...........##..........D...
+...........##..........D...
+..555......##...###.333....
+..555..##..##....#..333....
+..555...#........#..333....
+........#...M....#.........
+........#........#.........
+........#........#.........
+`,
+t2:`Terrain 2
+plan (27x27):
+
+.............D.............
+.............D.............
+........#.111D.............
+........#.111D..###........
+........#.111D...M#..##....
+........#....d..bb#..##....
+........#....d....#........
+........#....D....#........
+......###...BD....#........
+.............H....#...555..
+.......##.........#...555..
+........#...#.....#...555..
+...##...#...222...#........
+...##...#...222...#...##...
+........#...222...#...##...
+..444...#...#.#...#........
+..444...#.........##.......
+..444...#....B.............
+........#....GH...###......
+........#....G....#........
+........#....g....#........
+....##..#hh..g....#........
+....##..#M...G333.#........
+........###..G333.#........
+.............G333.#........
+.............G.............
+.............G.............
+`};
+const OBJC=['','#8fc1e3','#9ad48f','#f6a85f','#b6b3dc','#f48a7c','#7fd1c7','#e7c25b','#d79bd0','#c2c79a'];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W=27,H=27,cells,hE,vE,title='Terrain 3';
+let tool='decor',objN=1,cs=20,ox=0,oy=0,hover=null,bad=new Set();
+const TOOLS=[['decor','Décor lourd','#5f6366'],['obj','Objectif',OBJC[1]],['mob','Obj. mobile','#ffd400'],['light','Bord léger','#c27a2c'],['heavy','Bord lourd','#1b1b1b'],['erase','Gomme','transparent']];
+const colName=c=>{let s='';c++;while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26)}return s};
+
+let pref={};
+function blank(w,h){pref={};W=w;H=h;cells=new Array(W*H).fill('.');hE=new Uint8Array((H+1)*W);vE=new Uint8Array(H*(W+1))}
+const ci=(r,c)=>r*W+c, hi=(r,c)=>r*W+c, vi=(r,c)=>r*(W+1)+c;
+
+/* ---------- undo ---------- */
+let past=[],future=[];
+const snap=()=>JSON.stringify({W,H,cells:cells.join(''),h:[...hE],v:[...vE],title});
+function restore(s){const o=JSON.parse(s);W=o.W;H=o.H;cells=o.cells.split('');hE=Uint8Array.from(o.h);vE=Uint8Array.from(o.v);title=o.title;$('title').value=title;$('w').value=W;$('h').value=H}
+function push(){if(!cells)return;past.push(snap());if(past.length>150)past.shift();future=[]}
+$('undo').onclick=()=>{if(!past.length)return;future.push(snap());restore(past.pop());refresh()};
+$('redo').onclick=()=>{if(!future.length)return;past.push(snap());restore(future.pop());refresh()};
+
+/* ---------- symmetry ---------- */
+function pairMap(){const m={};for(const p of $('pairs').value.split(/[\s,;]+/)){const [a,b]=p.split('-');if(a&&b&&/^\d$/.test(a)&&/^\d$/.test(b)){m[a]=b;m[b]=a}}return m}
+const sym=()=>$('sym').value;
+function mirCell(r,c){const s=sym();return s==='rot'?[H-1-r,W-1-c]:s==='lr'?[r,W-1-c]:s==='tb'?[H-1-r,c]:null}
+function mirH(r,c){const s=sym();return s==='rot'?[H-r,W-1-c]:s==='lr'?[r,W-1-c]:s==='tb'?[H-r,c]:null}
+function mirV(r,c){const s=sym();return s==='rot'?[H-1-r,W-c]:s==='lr'?[r,W-c]:s==='tb'?[H-1-r,c]:null}
+function setCell(r,c,v){if(r<0||c<0||r>=H||c>=W)return;cells[ci(r,c)]=v;const m=mirCell(r,c);if(m){let mv=v;if(/\d/.test(v)){mv=pairMap()[v]||v}cells[ci(m[0],m[1])]=mv}}
+function setH(r,c,v){hE[hi(r,c)]=v;const m=mirH(r,c);if(m)hE[hi(m[0],m[1])]=v}
+function setV(r,c,v){vE[vi(r,c)]=v;const m=mirV(r,c);if(m)vE[vi(m[0],m[1])]=v}
+
+/* ---------- hit testing ---------- */
+function locate(e){const b=cv.getBoundingClientRect();const x=(e.clientX-b.left-ox)/cs,y=(e.clientY-b.top-oy)/cs;if(x<0||y<0||x>=W||y>=H)return null;const c=Math.floor(x),r=Math.floor(y);const fx=x-c,fy=y-r;const lk=drag&&drag.k;const d=[[fy,'h',r,c],[1-fy,'h',r+1,c],[fx,'v',r,c],[1-fx,'v',r,c+1]].filter(a=>!lk||a[1]===lk).sort((a,b)=>a[0]-b[0])[0];return{r,c,edge:{k:d[1],r:d[2],c:d[3]}}}
+const isEdgeTool=()=>tool==='light'||tool==='heavy';
+function stampCells(r,c){if(!$('stamp').checked)return[[r,c]];const r0=Math.max(0,Math.min(H-3,r-1)),c0=Math.max(0,Math.min(W-3,c-1));const a=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)a.push([r0+i,c0+j]);return a}
+
+/* ---------- painting ---------- */
+let drag=null;
+function apply(p,erase){
+  if(isEdgeTool()){const v=erase?0:(tool==='light'?1:2);const e=p.edge;e.k==='h'?setH(e.r,e.c,v):setV(e.r,e.c,v);return}
+  if(tool==='erase'){setCell(p.r,p.c,'.');setH(p.r,p.c,0);setH(p.r+1,p.c,0);setV(p.r,p.c,0);setV(p.r,p.c+1,0);return}
+  const ch=tool==='decor'?'#':tool==='mob'?'M':String(objN);
+  const list=tool==='obj'?stampCells(p.r,p.c):[[p.r,p.c]];
+  for(const [r,c] of list){if(erase){if(cells[ci(r,c)]===ch)setCell(r,c,'.')}else setCell(r,c,ch)}
+}
+function current(p){if(isEdgeTool()){const e=p.edge;return e.k==='h'?hE[hi(e.r,e.c)]:vE[vi(e.r,e.c)]}return cells[ci(p.r,p.c)]}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{const p=locate(e);if(!p)return;cv.setPointerCapture(e.pointerId);push();
+  let erase=e.button===2;
+  if(!erase&&tool!=='erase'){const cur=current(p);const want=isEdgeTool()?(tool==='light'?1:2):tool==='decor'?'#':tool==='mob'?'M':String(objN);erase=cur===want}
+  drag={erase,last:'',k:null};move(e);if(drag&&isEdgeTool())drag.k=p.edge.k});
+function key(p){return isEdgeTool()?p.edge.k+p.edge.r+'_'+p.edge.c:p.r+'_'+p.c}
+function move(e){const p=locate(e);hover=p;$('pos').textContent=p?colName(p.c)+(p.r+1):'–';
+  if(drag&&p&&key(p)!==drag.last){drag.last=key(p);apply(p,drag.erase);refresh(true)}else draw()}
+cv.addEventListener('pointermove',move);
+const end=()=>{if(drag){drag=null;refresh()}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+cv.addEventListener('pointerleave',()=>{hover=null;draw()});
+
+/* ---------- export ---------- */
+function build(){
+  const out=cells.slice(),edges=[];
+  const free=i=>cells[i]==='.';
+  for(let r=0;r<=H;r++)for(let c=0;c<W;c++){const v=hE[hi(r,c)];if(!v)continue;
+    if(v===2&&((r<H&&cells[ci(r,c)]==='#')||(r>0&&cells[ci(r-1,c)]==='#')))continue;
+    const cand=[];if(r<H&&free(ci(r,c)))cand.push([ci(r,c),v===2?'H':'h']);if(r>0&&free(ci(r-1,c)))cand.push([ci(r-1,c),v===2?'B':'b']);
+    if(pref['h'+hi(r,c)]===cand[1]?.[0])cand.reverse();
+    edges.push({id:'h'+hi(r,c),cand,lab:'bord haut de '+(r<H?colName(c)+(r+1):colName(c)+r+' (bas)')})}
+  for(let r=0;r<H;r++)for(let c=0;c<=W;c++){const v=vE[vi(r,c)];if(!v)continue;
+    if(v===2&&((c<W&&cells[ci(r,c)]==='#')||(c>0&&cells[ci(r,c-1)]==='#')))continue;
+    const cand=[];if(c<W&&free(ci(r,c)))cand.push([ci(r,c),v===2?'G':'g']);if(c>0&&free(ci(r,c-1)))cand.push([ci(r,c-1),v===2?'D':'d']);
+    if(pref['v'+vi(r,c)]===cand[1]?.[0])cand.reverse();
+    edges.push({id:'v'+vi(r,c),cand,lab:'bord gauche de '+(c<W?colName(c)+(r+1):colName(c-1)+(r+1)+' (droite)')})}
+  const owner=new Int32Array(W*H).fill(-1);
+  const tryE=(e,seen)=>{for(const [cell] of edges[e].cand){if(seen.has(cell))continue;seen.add(cell);if(owner[cell]<0||tryE(owner[cell],seen)){owner[cell]=e;return true}}return false};
+  const failed=[];edges.forEach((_,e)=>{if(!tryE(e,new Set()))failed.push(e)});
+  for(let i=0;i<W*H;i++)if(owner[i]>=0){const ed=edges[owner[i]];out[i]=ed.cand.find(x=>x[0]===i)[1]}
+  bad=new Set(failed.map(e=>edges[e].id));
+  const used=new Set(cells.filter(x=>/\d/.test(x)));const maxN=Math.max(0,...[...used].map(Number));
+  const lines=[];for(let r=0;r<H;r++)lines.push(out.slice(r*W,r*W+W).join(''));
+  const leg=['. case vide','# décor occultant / lourd'];
+  for(let n=1;n<=maxN;n++)leg.push(n+" case de l'objectif fixe "+n);
+  leg.push('M case contenant un objectif mobile en debut de partie',
+  "h case dont la bordure haute est un obstacle léger","H case dont la bordure haute est un obstacle occultant / lourd",
+  "b case dont la bordure basse est un obstacle léger","B case dont la bordure basse est un obstacle occultant / lourd",
+  "d case dont la bordure droite est un obstacle léger","D case dont la bordure droite est un obstacle occultant / lourd",
+  "g case dont la bordure gauche est un obstacle léger","G case dont la bordure gauche est un obstacle occultant / lourd");
+  return{text:`${title}\nplan (${W}x${H}):\n\n${lines.join('\n')}\n\nlégende :\n${leg.join('\n')}\n`,failed:failed.map(e=>edges[e].lab),used};
+}
+
+/* ---------- import ---------- */
+function parse(t){
+  const L=t.replace(/\r/g,'').split('\n');
+  const isRow=s=>s.length>=5&&/^[.#0-9MhHbBdDgG]+$/.test(s.trim());
+  let start=L.findIndex(isRow);if(start<0)throw new Error('Aucune grille trouvée.');
+  const rows=[];for(let i=start;i<L.length&&isRow(L[i]);i++)rows.push(L[i].trim());
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length;
+  const first=L.find(s=>s.trim()&&!/^plan/i.test(s.trim())&&!isRow(s));
+  push();blank(w,h);title=(first&&L.indexOf(first)<start)?first.trim():'Carte importée';
+  rows.forEach((row,r)=>[...row].forEach((ch,c)=>{
+    if(ch==='#'||ch==='M'||/\d/.test(ch))cells[ci(r,c)]=ch;
+    else if(ch==='h')hE[hi(r,c)]=1;else if(ch==='H')hE[hi(r,c)]=2;
+    else if(ch==='b'){hE[hi(r+1,c)]=1;pref['h'+hi(r+1,c)]=ci(r,c)}else if(ch==='B'){hE[hi(r+1,c)]=2;pref['h'+hi(r+1,c)]=ci(r,c)}
+    else if(ch==='g')vE[vi(r,c)]=1;else if(ch==='G')vE[vi(r,c)]=2;
+    else if(ch==='d'){vE[vi(r,c+1)]=1;pref['v'+vi(r,c+1)]=ci(r,c)}else if(ch==='D'){vE[vi(r,c+1)]=2;pref['v'+vi(r,c+1)]=ci(r,c)}}));
+  $('title').value=title;$('w').value=W;$('h').value=H;refresh();
+}
+
+/* ---------- drawing ---------- */
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function layout(){const wrap=$('wrap');const avail=wrap.clientWidth-20;const maxH=Math.max(320,window.innerHeight-200);
+  cs=Math.max(8,Math.floor(Math.min(avail,maxH)/(Math.max(W,H)+1.2)));ox=Math.round(cs*1.2);oy=Math.round(cs*1.0);
+  const dpr=window.devicePixelRatio||1;const pw=ox+W*cs+2,ph=oy+H*cs+2;cv.style.width=pw+'px';cv.style.height=ph+'px';cv.width=pw*dpr;cv.height=ph*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+function draw(){
+  const mute=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark'?'#b8bdb8':'#4a4f4c';
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#ece7d8';ctx.fillRect(ox,oy,W*cs,H*cs);
+  ctx.font=`${Math.max(8,Math.floor(cs*.45))}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=mute;
+  for(let c=0;c<W;c++)ctx.fillText(colName(c),ox+c*cs+cs/2,oy/2);
+  for(let r=0;r<H;r++)ctx.fillText(r+1,ox/2,oy+r*cs+cs/2);
+  const objCells={};
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=cells[ci(r,c)],x=ox+c*cs,y=oy+r*cs;
+    if(v==='#'){ctx.fillStyle='#5f6366';ctx.fillRect(x,y,cs,cs)}
+    else if(/\d/.test(v)){ctx.fillStyle=OBJC[v];ctx.fillRect(x,y,cs,cs);(objCells[v]=objCells[v]||[]).push([r,c])}
+    else if(v==='M'){ctx.fillStyle='#ffd400';ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+cs/2,y+2);ctx.lineTo(x+cs-2,y+cs/2);ctx.lineTo(x+cs/2,y+cs-2);ctx.lineTo(x+2,y+cs/2);ctx.closePath();ctx.fill();ctx.stroke()}}
+  ctx.strokeStyle='#cfc8b3';ctx.lineWidth=1;ctx.beginPath();
+  for(let k=0;k<=W;k++){ctx.moveTo(ox+k*cs+.5,oy);ctx.lineTo(ox+k*cs+.5,oy+H*cs)}
+  for(let k=0;k<=H;k++){ctx.moveTo(ox,oy+k*cs+.5);ctx.lineTo(ox+W*cs,oy+k*cs+.5)}ctx.stroke();
+  const sec=+$('sec').value;if(sec>0){ctx.strokeStyle='#7a7a7a';ctx.setLineDash([5,4]);ctx.beginPath();
+    for(let k=sec;k<W;k+=sec){ctx.moveTo(ox+k*cs,oy);ctx.lineTo(ox+k*cs,oy+H*cs)}for(let k=sec;k<H;k+=sec){ctx.moveTo(ox,oy+k*cs);ctx.lineTo(ox+W*cs,oy+k*cs)}ctx.stroke();ctx.setLineDash([])}
+  ctx.font=`600 ${Math.floor(cs*.8)}px Oswald,sans-serif`;ctx.fillStyle='#0008';
+  for(const n in objCells){const a=objCells[n];const r=a.reduce((s,p)=>s+p[0],0)/a.length,c=a.reduce((s,p)=>s+p[1],0)/a.length;ctx.fillText(n,ox+(c+.5)*cs,oy+(r+.5)*cs)}
+  const seg=(x1,y1,x2,y2,v,isBad)=>{if(isBad){ctx.strokeStyle='#ff2d2d88';ctx.lineWidth=Math.max(6,cs*.35);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+    ctx.strokeStyle=v===2?'#151515':'#c27a2c';ctx.lineWidth=v===2?Math.max(3,cs*.18):Math.max(2,cs*.12);ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+  for(let r=0;r<=H;r++)for(let c=0;c<W;c++){const v=hE[hi(r,c)];if(v)seg(ox+c*cs,oy+r*cs,ox+(c+1)*cs,oy+r*cs,v,bad.has('h'+hi(r,c)))}
+  for(let r=0;r<H;r++)for(let c=0;c<=W;c++){const v=vE[vi(r,c)];if(v)seg(ox+c*cs,oy+r*cs,ox+c*cs,oy+(r+1)*cs,v,bad.has('v'+vi(r,c)))}
+  ctx.strokeStyle='#333';ctx.lineWidth=1.5;ctx.strokeRect(ox,oy,W*cs,H*cs);
+  if(hover){ctx.strokeStyle='#d0202a';ctx.lineWidth=2.5;
+    const mark=p=>{if(isEdgeTool()){const e=p.edge;ctx.beginPath();if(e.k==='h'){ctx.moveTo(ox+e.c*cs,oy+e.r*cs);ctx.lineTo(ox+(e.c+1)*cs,oy+e.r*cs)}else{ctx.moveTo(ox+e.c*cs,oy+e.r*cs);ctx.lineTo(ox+e.c*cs,oy+(e.r+1)*cs)}ctx.stroke()}
+      else{const list=tool==='obj'?stampCells(p.r,p.c):[[p.r,p.c]];const rs=list.map(a=>a[0]),cc=list.map(a=>a[1]);const r0=Math.min(...rs),c0=Math.min(...cc);ctx.strokeRect(ox+c0*cs+1,oy+r0*cs+1,(Math.max(...cc)-c0+1)*cs-2,(Math.max(...rs)-r0+1)*cs-2)}};
+    mark(hover);
+    const m=mirCell(hover.r,hover.c);if(m){ctx.setLineDash([4,3]);let mp={r:m[0],c:m[1],edge:null};const e=hover.edge;const me=e.k==='h'?mirH(e.r,e.c):mirV(e.r,e.c);mp.edge={k:e.k,r:me[0],c:me[1]};
+      if(tool==='obj'&&$('stamp').checked){const r0=Math.max(0,Math.min(H-3,hover.r-1)),c0=Math.max(0,Math.min(W-3,hover.c-1));const a=mirCell(r0,c0),b=mirCell(r0+2,c0+2);const rr=Math.min(a[0],b[0]),cc=Math.min(a[1],b[1]);ctx.strokeRect(ox+cc*cs+1,oy+rr*cs+1,3*cs-2,3*cs-2)}else mark(mp);ctx.setLineDash([])}}
+}
+
+/* ---------- refresh ---------- */
+function refresh(fast){
+  const b=build();if(!fast||document.activeElement!==$('txt'))$('txt').value=b.text;
+  const nDec=cells.filter(x=>x==='#').length,nM=cells.filter(x=>x==='M').length;
+  $('counts').textContent=`${nDec} cases de décor · objectifs fixes : ${[...b.used].sort().join(', ')||'aucun'} · ${nM} mobile${nM>1?'s':''}`;
+  $('warn').textContent=b.failed.length?`⚠ ${b.failed.length} bordure${b.failed.length>1?'s':''} sans case vide pour la porter (en rouge) : ${b.failed.slice(0,4).join(' ; ')}${b.failed.length>4?'…':''}. Chaque case ne peut porter qu'une seule lettre : libérez une case voisine.`:'';
+  draw();
+  try{localStorage.setItem('intervention-map',snap())}catch(e){}
+}
+
+/* ---------- UI wiring ---------- */
+$('tools').innerHTML=TOOLS.map(([k,l,c])=>`<button class="tool" data-t="${k}" aria-pressed="${k===tool}"><i style="background:${c}"></i>${l}</button>`).join('');
+$('tools').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tool=b.dataset.t;document.querySelectorAll('.tool').forEach(x=>x.setAttribute('aria-pressed',x===b));$('objPick').style.display=tool==='obj'?'':'none';draw()};
+$('objPick').style.display='none';
+$('objs').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" style="background:${OBJC[n]}" aria-pressed="${n===1}">${n}</button>`).join('');
+$('objs').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;objN=+b.dataset.n;document.querySelectorAll('#objs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelector('[data-t=obj] i').style.background=OBJC[objN]};
+$('title').oninput=e=>{title=e.target.value||'Sans nom';refresh()};
+$('sec').oninput=draw;$('sym').onchange=draw;$('stamp').onchange=draw;
+$('resize').onclick=()=>{const w=Math.max(5,Math.min(60,+$('w').value||27)),h=Math.max(5,Math.min(60,+$('h').value||27));if(w===W&&h===H)return;push();
+  const oc=cells,oh=hE,ov=vE,OW=W,OH=H;blank(w,h);
+  for(let r=0;r<Math.min(OH,H);r++)for(let c=0;c<Math.min(OW,W);c++){cells[ci(r,c)]=oc[r*OW+c];hE[hi(r,c)]=oh[r*OW+c];vE[vi(r,c)]=ov[r*(OW+1)+c]}
+  layout();refresh()};
+$('clear').onclick=()=>{push();blank(W,H);refresh()};
+$('preset').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;if(v==='blank'){push();blank(27,27);title='Nouvelle carte';$('title').value=title;$('w').value=27;$('h').value=27;layout();refresh()}else{parse(PRESETS[v]);layout();refresh()}};
+const msg=t=>{$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',3500)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').value);msg('Copié dans le presse-papiers.')}catch(e){$('txt').select();msg('Copie bloquée : texte sélectionné, faites Ctrl+C.')}};
+let dlNs=null;if(window.claude&&claude.use)claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{});
+const fname=()=>(title||'carte').replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.txt';
+$('dl').onclick=async()=>{const data=$('txt').value;
+  if(dlNs){try{await dlNs.save({filename:fname(),data});msg('Fichier enregistré.')}catch(e){msg('Téléchargement annulé ou refusé : utilisez Copier.')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download=fname();document.body.appendChild(a);a.click();a.remove();msg('Téléchargement lancé.')}catch(e){msg('Téléchargement bloqué ici : utilisez Copier.')}};
+$('apply').onclick=()=>{try{parse($('txt').value);layout();refresh();msg('Carte chargée depuis le texte.')}catch(e){msg(e.message)}};
+$('openBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{parse(await f.text());layout();refresh();msg('Fichier « '+f.name+' » chargé.')}catch(err){msg(err.message)}e.target.value=''};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('redo').click()}});
+const ro=new ResizeObserver(()=>{layout();draw()});ro.observe($('wrap'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',draw);
+
+/* ---------- start ---------- */
+let saved=null;try{saved=localStorage.getItem('intervention-map')}catch(e){}
+if(saved){try{restore(saved)}catch(e){parse(PRESETS.t1)}}else{parse(PRESETS.t1);past=[]}
+layout();refresh();
+}
+</script>
+</body>
+</html>
