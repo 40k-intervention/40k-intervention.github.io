@@ -686,7 +686,18 @@ function renderTeam() {
 }
 $('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
 // Nouveau leader : il passe en tête de liste, avec une animation de glissement (FLIP) des lignes.
+let leaderBusy = false;
 function setLeader(i) {
+  if (leaderBusy) return;
+  const li = $('#tAgents').children[i];
+  if (!li || matchMedia('(prefers-reduced-motion:reduce)').matches) return moveLeader(i);
+  // 1. éclat doré qui balaye l'encart, 2. remontée en tête de liste
+  leaderBusy = true;
+  li.classList.add('shine');
+  const st = li.querySelector('.lead'); if (st) { st.textContent = '★'; st.setAttribute('aria-pressed', 'true'); }
+  setTimeout(() => { leaderBusy = false; moveLeader(i); }, 550);
+}
+function moveLeader(i) {
   const lis = [...$('#tAgents').children], before = lis.map(li => li.getBoundingClientRect().top);
   const order = [i, ...team.agents.map((_, k) => k).filter(k => k !== i)];
   team.agents = order.map(k => team.agents[k]);

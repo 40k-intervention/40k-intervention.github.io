@@ -370,3 +370,11 @@ dialog.narrow{max-width:min(560px,96vw)}
 .or .ft .det{margin-left:auto}
 .or .ft .det + .add{margin-left:0}
 .tlist li{position:relative}
+
+/* éclat doré au changement de leader */
+.tlist li.shine{overflow:hidden;border-color:#ffb347;box-shadow:0 0 14px #ff8a0088}
+.tlist li.shine .lead{color:var(--acc)}
+.tlist li.shine::after{content:"";position:absolute;inset:-2px auto -2px -60%;width:55%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,#ffd27a00 10%,#ffe2a0cc 45%,#fff6dd 50%,#ffe2a0cc 55%,transparent 90%);
+  transform:skewX(-18deg);animation:goldSweep .55s ease-in-out forwards}
+@keyframes goldSweep{to{left:120%}}
