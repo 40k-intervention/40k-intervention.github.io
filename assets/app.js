@@ -25,6 +25,37 @@ for (const a of D.agents) {
   const m = a.sain.capas.map(c => String(c.texte).replace(/<[^>]+>/g, '')).join('\n').match(/inclure jusqu.{1,3}(\d+)/i);
   a.max = m ? +m[1] : 1;
 }
+// Mots-clés de règles (livret, « MOTS-CLÉS » et « DÉTAILS DE CAPACITÉS »). re : motif cherché dans le texte normalisé
+// des capacités ; X : valeur relevée après le mot-clé.
+const RULES = [
+  ['Ambidextrie', /ambidextr/, 'Relance des échecs.'],
+  ['Blessures dévastatrices', /blessures? deva?stat?r?i?ces?/, "Lorsque vous êtes attaquant, pour chaque 6 lors de votre jet d'attaque initial, lancez un dé supplémentaire pour cette attaque."],
+  ['Équilibré', /equilibre(?:s)?\s*(\d)?/, "Équilibré X : lorsque cet agent attaque, vous pouvez relancer X de vos dés d'attaque.", true],
+  ['Étourdissant', /etourdissant/, "Combat : après un combat, si l'attaquant a obtenu au moins une réussite et que le défenseur n'en a obtenu aucune, le défenseur devient étourdi.\nTir : après un tir, si la cible n'a obtenu aucune réussite à son jet de défense, elle devient étourdie.\nÉtourdi : l'agent reçoit un marqueur (un seul à la fois). Lors de sa prochaine activation, il n'a qu'une action au lieu de deux, puis le marqueur est retiré."],
+  ['Évasif', /evasif\s*(\d)?/, "Évasif X : une fois par tournant, lors d'un jet de défense de cet agent, vous pouvez relancer X de ses dés de défense.", true],
+  ['Explosion', /explosion/, "Choisissez une case visible : chaque agent adjacent à cette case, allié comme ennemi, y compris l'agent actif, subit 1 blessure, sans jet de défense."],
+  ['Hasardeux', /hasardeux/, "Chaque 1 obtenu par l'attaquant lors de son jet d'attaque lui inflige 1 blessure."],
+  ['Indirecte', /indirecte/, 'Peut cibler une case vide et ignore le couvert.'],
+  ['Létalité', /letalite/, "Lors d'une attaque au corps à corps de cet agent, pour chaque tranche de 2 blessures subies par l'agent adverse, infligez 1 blessure supplémentaire."],
+  ['Lourd', /\blourd\b/, "Cet agent ne peut pas tirer lors de la même activation où il a fait 2 mouvements ou plus."],
+  ['Pénétration d’armure', /penetration d.?armure\s*(\d)?/, "Pénétration d'armure X : lorsque cet agent effectue une attaque, la cible fait son jet opposé avec X dés en moins.", true],
+  ['Perçant', /percant\s*(\d)?/, "Perçant 1 : lors d'un tir de cet agent préparé, avant que la cible ne lance son jet de défense, vous pouvez défausser une réussite pour lui infliger 1 blessure.\nPerçant 2 : même chose en défaussant deux réussites pour infliger 3 blessures.", true],
+  ['Pistolet', /\bpistolet\s*(?:\(|:|$|\n)/m, 'Peut être utilisé même si le porteur est engagé.'],
+  ['Portée', /portee\s*(\d+)/, "Portée X : la compétence de l'agent peut cibler jusqu'à X cases.", true],
+  ['Précision', /precision/, "Lorsque cet agent tire, si la cible devait retenir automatiquement un ou plusieurs dés de défense comme réussis, ces dés sont relancés à la place."],
+  ['Tir rapide', /tir rapide\s*(\d)?/, "Tir rapide X : ajoutez X dés d'attaque si l'agent ciblé est à portée 6 de cet agent.", true],
+  ['Vol', /\bvol\b/, "L'agent peut se déplacer en ignorant les agents adverses, leur zone d'engagement et les terrains légers. Il doit finir son déplacement sur une case libre valide."]
+];
+for (const a of D.agents) {
+  const txt = [...a.sain.capas, ...a.estropie.capas].map(c => norm(c.texte)).join('\n');
+  a.regles = new Map();
+  for (const [k, re, , hasX] of RULES) {
+    const g = new RegExp(re.source, re.flags.includes('m') ? 'gm' : 'g');
+    let m, xs = new Set(), hit = false;
+    while ((m = g.exec(txt))) { hit = true; if (hasX && m[1]) xs.add(+m[1]); }
+    if (hit) a.regles.set(k, [...xs].sort((x, y) => x - y));
+  }
+}
 const inTeam = id => team.agents.filter(i => i === id).length;
 // libellé et état du bouton d'ajout
 function addBtn(a, cls, first) {
@@ -163,7 +194,7 @@ function readHash() {
 
 /* ------------------------------------------------------------------ filtres */
 const F = {
-  agents: { q: '', faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: true, leader: false, compat: false, sort: 'faction' },
+  agents: { q: '', regles: new Set(), faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: true, leader: false, compat: false, sort: 'faction' },
   ordres: { q: '', timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
   teams: { q: '', faction: new Set(), sort: 'ordre' }
 };
@@ -207,7 +238,7 @@ function ptsSlider(f) {
 const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
 
 const GROUPS = {
-  agents: [['faction', 'Faction', a => a.faction, { icons: true }], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle]],
+  agents: [['faction', 'Faction', a => a.faction, { icons: true }], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle], ['regles', 'Règles spéciales', a => [...a.regles.keys()], { hint: 'au moins une' }]],
   ordres: [['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
   teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))], { icons: true }]]
 };
@@ -304,6 +335,7 @@ function matcher(skip) {
       && a.pts >= lo && a.pts <= hi
       && [...f.mots].every(m => a.mots.includes(m))
       && (skip === 'socle' || !f.socle.size || f.socle.has(a.socle))
+      && (skip === 'regles' || !f.regles.size || [...f.regles].some(k => a.regles.has(k)))
       && (!f.valide || a.valide) && (!f.leader || a.leader)
       && (!tm || tm.agents.includes(a.id) || tm.alternatifs.includes(a.id))
       && (!f.compat || ((!fac || a.mercenaire || a.faction === fac) && a.pts <= rem));
@@ -486,6 +518,9 @@ function openAgent(id, wounded = false) {
       <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
+      ${a.regles.size ? `<details class="rules" open><summary>Mots-clés de règles (${a.regles.size})</summary><dl>${RULES.filter(r => a.regles.has(r[0])).map(([k, , d]) => {
+        const xs = a.regles.get(k);
+        return `<dt>${esc(k)}${xs.length ? ' ' + xs.join(', ') : ''}</dt><dd>${esc(d).replace(/\n/g, '<br>')}</dd>`; }).join('')}</dl></details>` : ''}
       ${teams.length ? `<p class="small mute" style="margin-top:10px">Teams préconstruites : ${esc(teams.join(', '))}</p>` : ''}
       <div class="row">${addBtn(a, 'pri', 'Ajouter à mon équipe').replace('<button ', '<button data-close ')}</div>
     </div></div>`;

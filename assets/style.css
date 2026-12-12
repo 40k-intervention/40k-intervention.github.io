@@ -268,3 +268,11 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .peek img{display:block;width:100%;aspect-ratio:1800/1203;object-fit:cover;background:#1f2124}
 @keyframes peekIn{from{opacity:0;transform:translateX(10px)}}
 .ag .ft .add{line-height:1.15}
+
+/* mots-clés de règles dans le détail */
+.dlg .rules{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#1f2124}
+.dlg .rules summary{cursor:pointer;padding:6px 10px;font:600 14px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em;background:var(--black);border-radius:8px}
+.dlg .rules[open] summary{border-radius:8px 8px 0 0}
+.dlg .rules dl{margin:0;padding:6px 10px 10px;font-size:13px}
+.dlg .rules dt{font-weight:700;color:var(--acc);margin-top:6px}
+.dlg .rules dd{margin:0}
