@@ -162,7 +162,17 @@ const SORTS = {
 };
 
 function count(arr, key) { const c = new Map(); arr.forEach(x => [].concat(key(x)).forEach(k => k != null && String(k).trim() && k !== '?' && c.set(k, (c.get(k) || 0) + 1))); return c; }
+// Icônes de faction (assets/factions/*.webp), retrouvées par nom normalisé : « Nécron » → necron, « T'au » → tau…
+const FACTION_ICONS = ['chaos', 'eldar', 'imperium', 'necron', 'ork', 'tau', 'tyranide'];
+const factionIcon = f => { const k = norm(f).replace(/[^a-z]/g, '').replace(/s$/, ''); return FACTION_ICONS.includes(k) ? `assets/factions/${k}.webp` : null; };
+function factionGroup(title, set, counts, opts = {}) {
+  const keys = [...counts.keys()].sort((a, b) => String(a).localeCompare(String(b), 'fr'));
+  return `<div class="fgroup" data-set="${title}" data-single><h3>${esc(opts.label || title)}<small>une à la fois</small></h3>
+    <div class="fchips">${keys.map(k => { const ic = factionIcon(k), on = set.has(String(k)), n = counts.get(k);
+      return `<button class="chip fchip${ic ? '' : ' txt'}" data-k="${esc(k)}" aria-pressed="${on}" title="${esc(k)} : ${n}">${ic ? `<img src="${ic}" alt="">` : ''}<span class="${ic ? 'vh' : 'fl'}">${esc(k)}</span><span class="n" aria-label="${n} résultat${n > 1 ? 's' : ''}">${n}</span></button>`; }).join('')}</div></div>`;
+}
 function chipGroup(title, set, counts, opts = {}) {
+  if (opts.icons) return factionGroup(title, set, counts, opts);
   const keys = [...counts.keys()].sort(opts.sort || ((a, b) => String(a).localeCompare(String(b), 'fr')));
   const more = keys.length > 18;
   return `<div class="fgroup" data-set="${title}"><h3>${esc(opts.label || title)}${opts.hint ? `<small>${esc(opts.hint)}</small>` : ''}</h3>
@@ -184,9 +194,9 @@ function ptsSlider(f) {
 const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
 
 const GROUPS = {
-  agents: [['faction', 'Faction', a => a.faction], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle]],
+  agents: [['faction', 'Faction', a => a.faction, { icons: true }], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle]],
   ordres: [['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
-  teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))]]]
+  teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))], { icons: true }]]
 };
 // Compte de chaque tag parmi les éléments qui passent les autres filtres ; un tag à 0 disparaît, sauf s'il est sélectionné.
 function groupCounts(key, fn) {
@@ -230,8 +240,8 @@ function renderFilters() {
 $('#filterBody').addEventListener('click', e => {
   const c = e.target.closest('.chip');
   if (c) {
-    const set = F[tab][c.closest('[data-set]').dataset.set], k = c.dataset.k;
-    set.has(k) ? set.delete(k) : set.add(k);
+    const g = c.closest('[data-set]'), set = F[tab][g.dataset.set], k = c.dataset.k;
+    if (set.has(k)) set.delete(k); else { if (g.hasAttribute('data-single')) set.clear(); set.add(k); }   // faction : une seule active, reste jusqu'au prochain clic
     c.setAttribute('aria-pressed', set.has(k));
     renderList(); return;
   }
