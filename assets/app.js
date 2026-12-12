@@ -150,7 +150,7 @@ function readHash() {
 
 /* ------------------------------------------------------------------ filtres */
 const F = {
-  agents: { q: '', faction: new Set(), pts: new Set(), mots: new Set(), socle: new Set(), team: '', valide: false, leader: false, compat: false, sort: 'faction' },
+  agents: { q: '', faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: false, leader: false, compat: false, sort: 'faction' },
   ordres: { q: '', timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
   teams: { q: '', faction: new Set(), sort: 'ordre' }
 };
@@ -169,6 +169,18 @@ function chipGroup(title, set, counts, opts = {}) {
     <div class="chips${more ? ' more' : ''}">${keys.map(k => `<button class="chip" data-k="${esc(k)}" aria-pressed="${set.has(String(k))}">${esc(opts.fmt ? opts.fmt(k) : k)}<span class="n">${counts.get(k)}</span></button>`).join('')}</div>
     ${more ? `<button class="link" data-more>Voir tout (${keys.length})</button>` : ''}</div>`;
 }
+const PTS_RANGE = () => { const v = D.agents.map(a => a.pts).filter(Number.isFinite); return [Math.min(...v), Math.max(...v)]; };
+const ptsBounds = f => { const [mn, mx] = PTS_RANGE(); const lo = f.ptsMin === '' ? mn : +f.ptsMin, hi = f.ptsMax === '' ? mx : +f.ptsMax; return [lo, hi, mn, mx]; };
+const ptsLabel = (lo, hi, mn, mx) => lo === mn && hi === mx ? 'Tous' : lo === hi ? `${lo} pts` : `${lo} – ${hi} pts`;
+function ptsSlider(f) {
+  const [lo, hi, mn, mx] = ptsBounds(f), pc = v => mx === mn ? 0 : (v - mn) / (mx - mn) * 100;
+  return `<div class="fgroup" id="ptsGroup"><h3>Coût<small id="ptsLbl">${ptsLabel(lo, hi, mn, mx)}</small></h3>
+    <div class="range" style="--lo:${pc(lo)}%;--hi:${pc(hi)}%">
+      <input type="range" data-pts="ptsMin" min="${mn}" max="${mx}" step="1" value="${lo}" aria-label="Coût minimum">
+      <input type="range" data-pts="ptsMax" min="${mn}" max="${mx}" step="1" value="${hi}" aria-label="Coût maximum">
+    </div>
+    <div class="range-ends"><span>${mn}</span><span>${mx}</span></div></div>`;
+}
 const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
 
 function renderFilters() {
@@ -177,7 +189,7 @@ function renderFilters() {
   if (tab === 'agents') {
     b.innerHTML =
       chipGroup('faction', f.faction, count(D.agents, a => a.faction), { label: 'Faction' }) +
-      chipGroup('pts', f.pts, count(D.agents, a => a.pts), { label: 'Coût', sort: (a, b) => a - b, fmt: k => k + ' pts' }) +
+      ptsSlider(f) +
       chipGroup('mots', f.mots, count(D.agents, a => a.mots.filter(m => m !== a.faction)), { label: 'Mots-clés', hint: 'tous requis' }) +
       chipGroup('socle', f.socle, count(D.agents, a => a.socle), { label: 'Socle' }) +
       `<div class="fgroup"><h3>Team préconstruite</h3><select data-sel="team"><option value="">Toutes</option>${D.teams.map(t => `<option value="${t.idx}" ${String(t.idx) === f.team ? 'selected' : ''}>${esc(t.nom)}</option>`).join('')}</select></div>` +
@@ -204,7 +216,21 @@ $('#filterBody').addEventListener('click', e => {
   const m = e.target.closest('[data-more]');
   if (m) { const ch = m.previousElementSibling; ch.classList.toggle('open'); m.textContent = ch.classList.contains('open') ? 'Réduire' : `Voir tout (${ch.children.length})`; }
 });
+$('#filterBody').addEventListener('input', e => {
+  const k = e.target.dataset.pts;
+  if (!k) return;
+  const f = F[tab], g = e.target.closest('.range'), [a, b] = g.querySelectorAll('input');
+  let lo = +a.value, hi = +b.value;
+  if (lo > hi) { if (k === 'ptsMin') a.value = lo = hi; else b.value = hi = lo; }
+  const [, , mn, mx] = ptsBounds(f), pc = v => mx === mn ? 0 : (v - mn) / (mx - mn) * 100;
+  f.ptsMin = lo === mn ? '' : lo; f.ptsMax = hi === mx ? '' : hi;
+  g.style.setProperty('--lo', pc(lo) + '%'); g.style.setProperty('--hi', pc(hi) + '%');
+  a.style.zIndex = lo >= mx ? 3 : '';          // poignée min attrapable quand elle est collée au maximum
+  $('#ptsLbl').textContent = ptsLabel(lo, hi, mn, mx);
+  renderList();
+});
 $('#filterBody').addEventListener('change', e => {
+  if (e.target.dataset.pts) return;
   if (e.target.dataset.chk) F[tab][e.target.dataset.chk] = e.target.checked;
   if (e.target.dataset.sel) F[tab][e.target.dataset.sel] = e.target.value;
   renderList();
@@ -229,7 +255,7 @@ function filtered() {
     const fac = teamFaction(), rem = remaining(), tm = f.team !== '' ? D.teams[+f.team] : null;
     let r = D.agents.filter(a => qok(a)
       && (!f.faction.size || f.faction.has(a.faction))
-      && (!f.pts.size || f.pts.has(String(a.pts)))
+      && (([lo, hi]) => a.pts >= lo && a.pts <= hi)(ptsBounds(f))
       && [...f.mots].every(m => a.mots.includes(m))
       && (!f.socle.size || f.socle.has(a.socle))
       && (!f.valide || a.valide) && (!f.leader || a.leader)
