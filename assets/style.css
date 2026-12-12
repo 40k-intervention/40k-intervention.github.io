@@ -233,3 +233,5 @@ button:hover,.btn:hover{border-color:#fff}
 .bdg.nv{color:var(--err);border-color:var(--err)}
 .bdg,.chip{border-radius:5px}
 .chip[aria-pressed=true]::before{content:"✓";font-weight:700;margin-right:4px}
+.chip[aria-pressed=true],.chip[aria-pressed=true] .n{color:var(--panel);font-weight:600}
+.chip[aria-pressed=true] .n{opacity:1}
