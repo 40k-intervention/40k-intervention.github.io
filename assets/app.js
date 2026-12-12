@@ -660,7 +660,7 @@ function openAgent(id, wounded = false) {
       <div class="kw">${esc(a.mots.join(' · '))}</div>
       <div class="stats" style="margin:8px 0">${statsHtml(p, wounded ? a.sain : null)}</div>
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
-      ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(wounded ? markAdded(c.texte, a.sain.capas.find(x => x.nom === c.nom)?.texte) : c.texte, a.nom)}</div>`).join('')}
+      ${p.capas.map((c, ci) => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(wounded ? markAdded(c.texte, (a.sain.capas[ci]?.nom === c.nom ? a.sain.capas[ci] : a.sain.capas.find(x => x.nom === c.nom))?.texte) : c.texte, a.nom)}</div>`).join('')}
       ${synHtml(a)}
       ${a.regles.size ? `<details class="rules" open><summary>Mots-clés de règles (${a.regles.size})</summary><dl>${RULES.filter(r => a.regles.has(r[0])).map(([k, , d]) => {
         const xs = a.regles.get(k);
