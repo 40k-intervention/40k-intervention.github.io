@@ -389,3 +389,18 @@ dialog.narrow{max-width:min(560px,96vw)}
 .syn-on[data-tip]{position:relative;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
 .syn-on[data-tip]:hover::after,.syn-on[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;
   white-space:pre;background:var(--black);color:#fff;font:500 13px/1.4 Inter,sans-serif;padding:6px 9px;border-radius:6px;border:1px solid var(--ok);box-shadow:0 6px 18px #000a}
+
+/* petits écrans : les cartes ne dépassent jamais la largeur disponible */
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+@media(max-width:420px){
+  main{padding:8px;gap:10px}
+  .box{padding:10px}
+  .tabs [role=tab]{font-size:15px;padding:6px 6px}
+  .tabtools{flex-wrap:wrap}
+  .tabtools select{flex:1}
+  .ag .ft,.or .ft{padding-left:8px;padding-right:8px}
+  .ag .ft button{font-size:13px;padding:4px 8px}
+  header{padding:10px 12px}
+  header h1{font-size:24px}
+}
