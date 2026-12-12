@@ -17,6 +17,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 h1,h2{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px;color:inherit;text-decoration:none}.btn:hover{border-color:var(--mute)}
 button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -33,6 +34,7 @@ header .act{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
   <h1>Éditeur de maps</h1>
   <span class="sub">Warhammer 40k Intervention : grille, décors, objectifs, bordures</span>
   <div class="act">
+    <a class="btn" href="index.html">← Team Builder</a>
     <button id="undo" title="Annuler (Ctrl+Z)">↶ Annuler</button>
     <button id="redo" title="Rétablir (Ctrl+Y)">↷ Rétablir</button>
     <select id="preset" aria-label="Charger un modèle">
