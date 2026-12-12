@@ -366,6 +366,6 @@ dialog.narrow{max-width:min(560px,96vw)}
 .synline .syn-on{color:var(--ok);font-weight:600}
 .dlgo .synline{margin-top:0}
 .ag,.or{position:relative}
-.synbadge{position:absolute;top:6px;left:6px;z-index:3;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  background:var(--ok);color:#10220f;font-size:14px;line-height:1;box-shadow:0 0 0 2px #1f2124,0 2px 6px #0008;cursor:help}
-.synbadge{width:20px;height:20px;top:4px;left:4px;font-size:12px}
+.synbadge{display:inline-flex;align-items:center;color:var(--ok);margin-left:6px;cursor:help;vertical-align:-2px}
+.or .ft .det{margin-left:auto}
+.or .ft .det + .add{margin-left:0}

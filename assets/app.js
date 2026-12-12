@@ -102,7 +102,9 @@ function synHtml(x) {
   const tot = team.agents.length;
   return `<div class="synline"><b>Synergie :</b> ${r.map(({ label, n }) => n ? `<span class="syn-on">${esc(label)} (${n}/${tot})</span>` : `<span class="syn-off">${esc(label)}</span>`).join(', ')}</div>`;
 }
-const synBadge = x => hasSyn(x) ? `<span class="synbadge" title="Synergie avec ton équipe : ${esc(synInfo(x).filter(r => r.n).map(r => r.label).join(', '))}" aria-label="Synergie avec ton équipe">⚡</span>` : '';
+// étoile aux pointes arrondies, placée dans le bouton « Détails »
+const STAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3.1-5.4 3.1 1.2-6-4.5-4.2 6.1-.7z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+const synBadge = x => hasSyn(x) ? `<span class="synbadge" title="Synergie avec ton équipe : ${esc(synInfo(x).filter(r => r.n).map(r => r.label).join(', '))}">${STAR}<span class="vh"> (synergie avec ton équipe)</span></span>` : '';
 for (const t of D.teams) t._q = norm([t.nom, t.desc, ...t.agents.map(i => AG.get(i).nom), ...t.ordres.map(i => OR.get(i).tactique + ' ' + OR.get(i).commandement)].join(' '));
 
 /* ------------------------------------------------------------------ texte riche du tableur */
@@ -449,8 +451,8 @@ function agentCard(a) {
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
   const ld = team.leader >= 0 && team.agents[team.leader] === a.id;
-  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}${ld ? ' isleader' : ''}">${synBadge(a)}${view === 'carte' ? '' : head}${body}<div class="ft">
-    <button data-open="${a.id}">Détails</button>
+  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}${ld ? ' isleader' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
+    <button data-open="${a.id}">Détails${n >= a.max ? '' : synBadge(a)}</button>
     ${addBtn(a, 'add', 'Ajouter')}</div></article>`;
 }
 // Couleur du bandeau d'une moitié de carte d'ordre (classe CSS)
@@ -468,9 +470,9 @@ function ordreHalves(o) {
 }
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o), used = ordreTeams.get(o.id);
-  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${synBadge(o)}${ordreHalves(o)}
+  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}
     <div class="ft">${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
-    <button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
+    <button class="det" data-openo="${o.id}">Détails${synBadge(o)}</button><button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
 }
 // Détail d'une carte d'ordre (depuis la colonne de l'équipe)
 function openOrdre(id) {
@@ -529,6 +531,8 @@ function flyToTeam(from, img, a, target) {
 }
 
 document.addEventListener('click', e => {
+  const oo = e.target.closest('#list [data-openo]');
+  if (oo) { openOrdre(+oo.dataset.openo); return; }
   const t = e.target.closest('[data-add],[data-open],[data-ordre],[data-load],[data-loadalt]');
   if (!t) return;
   if (t.dataset.add) {
