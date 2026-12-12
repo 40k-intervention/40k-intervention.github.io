@@ -130,7 +130,13 @@ for (const a of D.agents) a.gratuits = a.sain.capas.flatMap(c => {
   const m = norm(c.texte).match(/gratuitement (?:au maximum )?(\d+|une?|deux|trois) cartes? (?:d.ordre )?([^.\n]+?)\s*(?:\.|\n|$)/);
   return m ? [{ n: +m[1] || NUM[m[1]] || 1, cat: m[2].trim(), leader: /^leader/.test(norm(c.nom)), capa: stripTags(c.nom).replace(/^Leader\s*-\s*/i, '') }] : [];
 });
-for (const o of D.ordres) o._type = norm([o.typeTac, o.typeCom].join(' '));
+const prettyType = t => t.split(':').pop().trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toUpperCase()).replace(/ (De|Du|Des) /g, m => m.toLowerCase()).replace(/^Equipement$/, 'Équipement');
+for (const o of D.ordres) {
+  o._type = norm([o.typeTac, o.typeCom].join(' '));
+  // catégories pour le filtre : types spéciaux des deux moitiés, sinon « Classique »
+  const sp = [o.typeTac, o.typeCom].filter(t => t && !/^(tactique de bataille|commandement)$/.test(norm(t))).map(prettyType);
+  o.cats = sp.length ? [...new Set(sp)] : ['Classique'];
+}
 // Pour chaque carte de l'équipe : null (payante) ou le libellé de la catégorie qui la rend gratuite.
 function freeOrdres() {
   const left = new Map(), label = new Map();
@@ -142,8 +148,7 @@ function freeOrdres() {
     const o = OR.get(id), cat = [...left.keys()].find(c => left.get(c) > 0 && o._type.includes(c));
     if (!cat) return null;
     left.set(cat, left.get(cat) - 1);
-    const raw = [o.typeTac, o.typeCom].filter(Boolean).find(t => norm(t).includes(cat)) || cat;
-    return raw.split(':').pop().trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, sp, c) => sp + c.toUpperCase()).replace(/ De /g, ' de ');
+    return prettyType([o.typeTac, o.typeCom].filter(Boolean).find(t => norm(t).includes(cat)) || cat);
   });
 }
 const paidCount = () => freeOrdres().filter(f => !f).length;
@@ -224,7 +229,7 @@ function readHash() {
 /* ------------------------------------------------------------------ filtres */
 const F = {
   agents: { q: '', regles: new Set(), faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: true, leader: false, compat: false, sort: 'faction' },
-  ordres: { q: '', timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
+  ordres: { q: '', cats: new Set(), timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
   teams: { q: '', faction: new Set(), sort: 'ordre' }
 };
 let tab = 'agents', view = 'carte';
@@ -268,7 +273,7 @@ const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-ch
 
 const GROUPS = {
   agents: [['faction', 'Faction', a => a.faction, { icons: true }], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle], ['regles', 'Règles spéciales', a => [...a.regles.keys()], { hint: 'au moins une' }]],
-  ordres: [['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
+  ordres: [['cats', 'Type de carte', o => o.cats], ['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
   teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))], { icons: true }]]
 };
 // Compte de chaque tag parmi les éléments qui passent les autres filtres ; un tag à 0 disparaît, sauf s'il est sélectionné.
@@ -301,7 +306,7 @@ function renderFilters() {
       `<div class="fgroup"><h3>Options</h3>${chk('valide', 'Équilibrage validé', f.valide)}${chk('leader', 'Avec capacité Leader', f.leader)}${chk('compat', 'Compatible avec mon équipe (faction et points restants)', f.compat)}</div>`;
   } else if (tab === 'ordres') {
     b.innerHTML =
-      groupHtml(GROUPS.ordres[0]) +
+      GROUPS.ordres.map(groupHtml).join('') +
       `<div class="fgroup"><h3>Options</h3>${chk('syn', 'En synergie avec mes agents (mots-clés cités)', f.syn)}${chk('used', 'Utilisée par une team préconstruite', f.used)}${chk('inteam', 'Déjà dans mon équipe', f.inteam)}</div>`;
   } else {
     b.innerHTML = groupHtml(GROUPS.teams[0]);
@@ -372,6 +377,7 @@ function matcher(skip) {
   if (tab === 'ordres') {
     const kw = teamKw();
     return o => qok(o)
+      && (skip === 'cats' || !f.cats.size || o.cats.some(c => f.cats.has(c)))
       && (skip === 'timing' || !f.timing.size || f.timing.has(stripTags(o.timingTac)) || f.timing.has(stripTags(o.timingCom)))
       && (!f.syn || synergy(o, kw).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id));
   }
