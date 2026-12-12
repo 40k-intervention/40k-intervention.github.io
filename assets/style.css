@@ -282,3 +282,15 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 .tnamerow .tname{flex:1}
 .ticon{width:38px;height:38px;object-fit:contain;flex:none;animation:peekIn .25s ease-out}
 .tlist .nolead{display:inline-block;width:18px;flex:none}
+
+/* leader : bordure dorée animée, façon carte dorée */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes goldSpin{to{--ang:360deg}}
+.tlist li.isleader,.ag.isleader{border:2px solid transparent;
+  background:linear-gradient(var(--lbg),var(--lbg)) padding-box,
+    conic-gradient(from var(--ang),#ff6a00,#ffd27a,#ff8a00,#b84a00,#ffb347,#ff6a00) border-box;
+  box-shadow:0 0 10px #ff6a0080,0 0 22px #ff6a0033;animation:goldSpin 4s linear infinite}
+.tlist li.isleader{--lbg:var(--bg)}
+.ag.isleader{--lbg:#1f2124}
+.tlist li.isleader .n{font-weight:600}
+@media (prefers-reduced-motion:reduce){.tlist li.isleader,.ag.isleader{animation:none}}

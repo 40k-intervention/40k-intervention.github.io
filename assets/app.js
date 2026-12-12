@@ -385,7 +385,8 @@ function agentCard(a) {
     : `<div class="bd"><div class="kw">${esc(a.mots.join(' · '))}</div><div class="stats">${statsHtml(a.sain)}</div>
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
-  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
+  const ld = team.leader >= 0 && team.agents[team.leader] === a.id;
+  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}${ld ? ' isleader' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
     <button data-open="${a.id}">Détails</button>
     ${addBtn(a, 'add', 'Ajouter')}</div></article>`;
 }
@@ -549,7 +550,7 @@ function renderTeam() {
   $('#teamFaction').textContent = fac ? `Faction : ${fac} · ${team.agents.length} agent${team.agents.length > 1 ? 's' : ''}` : '';
   $('#tAgents').innerHTML = team.agents.map((id, i) => {
     const a = AG.get(id), L = team.leader === i;
-    return `<li>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
+    return `<li${L ? ' class="isleader"' : ''}>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   $('#tOrdres').innerHTML = team.ordres.map((id, i) => {
