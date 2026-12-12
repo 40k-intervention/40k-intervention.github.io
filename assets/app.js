@@ -3,8 +3,8 @@
 'use strict';
 const D = window.DATA;
 const IMG = 'output_img/';
-// image compressée (img/*.webp), sinon PNG d'origine (output_img/), sinon message
-const webp = f => 'img/' + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
+// image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
+const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
 window.imgFallback = (el, f, fail) => {
   if (!el.dataset.fb) { el.dataset.fb = 1; el.src = IMG + encodeURIComponent(f); return; }
   if (fail === 'remove') el.remove();

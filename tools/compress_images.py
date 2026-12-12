@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Compresse les cartes de output_img/ (PNG ~3,4 Mo) en WebP légers dans img/ (~100 Ko).
+"""Compresse les cartes de output_img/ (PNG ~3,4 Mo) en WebP légers (~100 Ko), dans le même dossier.
 
-- Agents_NNN.png              -> img/Agents_NNN.webp              (1200 px de large)
-- Teams Preconstruites_NN.png -> img/Teams_Preconstruites_NN.webp (taille d'origine, max 716 px)
+- Agents_NNN.png              -> output_img/Agents_NNN.webp             (1200 px de large)
+- Teams Preconstruites_NN.png -> output_img/Teams_Preconstruites_NN.webp (taille d'origine, max 716 px)
 Les autres images de output_img/ sont ignorées.
-Avec --supprimer, les PNG convertis sont retirés de output_img/ (ils restent dans l'historique git).
+Avec --supprimer, les PNG convertis sont ensuite supprimés (ils restent dans l'historique git).
 Lancé automatiquement par .github/workflows/compress-images.yml.
 """
 import os
@@ -13,7 +13,7 @@ import sys
 
 from PIL import Image
 
-SRC, DST = 'output_img', 'img'
+SRC = DST = 'output_img'
 PATTERN = re.compile(r'^(Agents_\d{3}|Teams Preconstruites_\d{2})\.png$')
 
 
