@@ -633,7 +633,7 @@ function openAgent(id, wounded = false) {
     <div>
       <div class="head"><h2>${esc(a.nom)}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
       <div class="small mute">${esc(a.faction)} · ${a.pts} pts · socle ${esc(a.socle)}${a.illustrateur ? ' · illu. ' + esc(a.illustrateur) : ''}</div>
-      ${a.valide ? '' : '<div class="alert" role="note"><b>⚠ Équilibrage non validé</b>Le profil et le coût de cet agent peuvent encore changer.</div>'}
+      ${a.valide ? '' : '<div class="alert" role="note"><b>⚠ Équilibrage non validé</b>Les caractéristiques et capacités de cet agent peuvent encore changer.</div>'}
       <div class="tog seg" role="group" aria-label="Profil"><button data-w="0" aria-pressed="${!wounded}">Sain</button><button data-w="1" aria-pressed="${wounded}">Estropié${diff ? '' : ' (identique)'}</button></div>
       <div class="kw">${esc(a.mots.join(' · '))}</div>
       <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
