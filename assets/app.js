@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const D = window.DATA;
+// Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
+const APP_VERSION = '1.0.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -804,6 +806,7 @@ $('#share').addEventListener('click', async () => {
 });
 
 /* ------------------------------------------------------------------ démarrage */
+$('#ver').textContent = 'v' + APP_VERSION;
 $('#gen').textContent = new Date(D.genere).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 readHash();
 addEventListener('hashchange', () => { readHash(); renderTeam(); renderList(); });
