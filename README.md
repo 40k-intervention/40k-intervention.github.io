@@ -15,12 +15,14 @@ Outils web statiques pour **Warhammer 40k Intervention**, publiés avec GitHub P
 
 ### Images
 
-Le site affiche les cartes depuis le dossier `output_img/` à la racine du dépôt :
+Le site affiche les cartes compressées du dossier `img/` (WebP, environ 100 Ko par carte). Si une image n'y est pas, il essaie le PNG d'origine dans `output_img/`, puis affiche un message.
 
-- `output_img/Agents_001.png` … `Agents_196.png` : une image par ligne de l'onglet « Agent (sans token) » dont la quantité est supérieure à 0, dans l'ordre du tableur (carte saine puis carte estropiée) ;
-- `output_img/Teams Preconstruites_01.png` … `_17.png` : une image par ligne de l'onglet « teams préconstruites ».
+Correspondance des noms :
 
-Sans ces images, le site fonctionne quand même : les fiches sont générées à partir des données et un message signale l'image absente.
+- `Agents_001` … `Agents_196` : une image par ligne de l'onglet « Agent (sans token) » dont la quantité est supérieure à 0, dans l'ordre du tableur (carte saine puis carte estropiée) ;
+- `Teams Preconstruites_01` … `_17` : une image par ligne de l'onglet « teams préconstruites ».
+
+**Ajouter ou remplacer des images** : téléverse les PNG dans `output_img/` sur la branche `main` (Add file › Upload files, 100 fichiers maximum par envoi). Le workflow « Compresser les images » (`.github/workflows/compress-images.yml`) les convertit alors en WebP dans `img/` et retire les PNG de `output_img/` (ils restent dans l'historique git). Il peut aussi être lancé à la main depuis l'onglet Actions.
 
 ### Mettre à jour les données
 
@@ -34,4 +36,4 @@ Si l'ordre ou le nombre de lignes d'agents change, il faut régénérer aussi le
 
 ### Publier sur GitHub Pages
 
-Settings › Pages › Source : *Deploy from a branch*, branche `main`, dossier `/ (root)`. Le site est ensuite servi à `https://<organisation>.github.io/intervention-team-builder/`.
+Settings › Pages › Source : *Deploy from a branch*, branche `main`, dossier `/ (root)`. Le dépôt s'appelant `40k-intervention.github.io`, le site est servi à https://40k-intervention.github.io/.
