@@ -17,6 +17,14 @@ from datetime import date
 import openpyxl
 
 
+# Équilibrage validé par l'auteur mais pas encore coché dans le Google Sheet (colonne « équilibrage validé ? »).
+# À vider une fois la case cochée dans le Sheet : la valeur du Sheet fait foi.
+VALIDES_EN_ATTENTE = {
+    "Khar-IX, Alpha Skitarii", "Gall-315, Skitarii Mitrailleur", "Nyl-0, Skitarii Ranger",
+    "0z0, Vérificateur", "P17E, Skitarii Mitrailleur", "Vir314n, Maréchal Skitari",
+}  # Rangers Skitarii, validé le 12/12/2026
+
+
 def clean(v):
     if v is None:
         return None
@@ -93,6 +101,8 @@ def main(path):
     for a in agents:
         a["sain"] = a["sain"] or a["estropie"]
         a["estropie"] = a["estropie"] or a["sain"]
+        if a["nom"] in VALIDES_EN_ATTENTE:
+            a["valide"] = True
         a["leader"] = next((c["nom"] for c in a["sain"]["capas"] if (c["icone"] == "leader" or str(c["nom"]).lower().startswith("leader"))), None)
         a["mercenaire"] = any(norm(c["nom"]).startswith("mercenaire") for c in a["sain"]["capas"])
 
