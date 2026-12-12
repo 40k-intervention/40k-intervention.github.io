@@ -31,6 +31,7 @@ const RULES = [
   ['Ambidextrie', /ambidextr/, 'Relance des échecs.'],
   ['Blessures dévastatrices', /blessures? deva?stat?r?i?ces?/, "Lorsque vous êtes attaquant, pour chaque 6 lors de votre jet d'attaque initial, lancez un dé supplémentaire pour cette attaque."],
   ['Brutal', /\bbrutale?s?\b/, "Lors d'une attaque avec ce mot-clé, l'agent qui la subit ne peut bloquer qu'avec des résultats de 5+."],
+  ['Dé de miracle', /\bdes? de miracle/, "Quand vous obtenez un Dé de miracle, lancez un D6 et ajoutez-le, avec son résultat, à votre réserve de Dés de miracle. Une fois par activation, avant un jet de combat, de tir ou de défense, vous pouvez dépenser un Dé de miracle de votre réserve : un dé du jet prend sa valeur au lieu d'être lancé."],
   ['Équilibré', /equilibre(?:s)?\s*(\d)?/, "Équilibré X : lorsque cet agent attaque, vous pouvez relancer X de vos dés d'attaque.", true],
   ['Étourdissant', /etourdissant/, "Combat : après un combat, si l'attaquant a obtenu au moins une réussite et que le défenseur n'en a obtenu aucune, le défenseur devient étourdi.\nTir : après un tir, si la cible n'a obtenu aucune réussite à son jet de défense, elle devient étourdie.\nÉtourdi : l'agent reçoit un marqueur (un seul à la fois). Lors de sa prochaine activation, il n'a qu'une action au lieu de deux, puis le marqueur est retiré."],
   ['Évasif', /evasif\s*(\d)?/, "Évasif X : une fois par tournant, lors d'un jet de défense de cet agent, vous pouvez relancer X de ses dés de défense.", true],
