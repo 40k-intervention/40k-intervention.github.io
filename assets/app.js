@@ -111,7 +111,7 @@ function checks() {
 function addAgent(id) {
   team.agents.push(id);
   if (team.leader < 0) { const i = team.agents.findIndex(x => AG.get(x).leader); team.leader = i; }
-  changed(`${AG.get(id).nom} ajouté.`);
+  changed(`${AG.get(id).nom} ajouté.` + (AG.get(id).valide ? '' : ' Attention : son équilibrage n\'est pas encore validé.'));
 }
 function removeAgent(idx) {
   const nm = AG.get(team.agents[idx]).nom;
@@ -150,7 +150,7 @@ function readHash() {
 
 /* ------------------------------------------------------------------ filtres */
 const F = {
-  agents: { q: '', faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: false, leader: false, compat: false, sort: 'faction' },
+  agents: { q: '', faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: true, leader: false, compat: false, sort: 'faction' },
   ordres: { q: '', timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
   teams: { q: '', faction: new Set(), sort: 'ordre' }
 };
@@ -240,7 +240,7 @@ $('#q').addEventListener('input', e => { F[tab].q = e.target.value; renderList()
 $('#sort').addEventListener('change', e => { F[tab].sort = e.target.value; renderList(); });
 $('#reset').addEventListener('click', () => {
   const f = F[tab];
-  for (const k in f) if (f[k] instanceof Set) f[k].clear(); else if (typeof f[k] === 'boolean') f[k] = false; else if (k !== 'sort') f[k] = '';
+  for (const k in f) if (f[k] instanceof Set) f[k].clear(); else if (typeof f[k] === 'boolean') f[k] = tab === 'agents' && k === 'valide'; else if (k !== 'sort') f[k] = '';
   renderFilters(); renderList();
 });
 
@@ -362,10 +362,11 @@ function openAgent(id, wounded = false) {
     <div>
       <div class="head"><h2>${esc(a.nom)}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
       <div class="small mute">${esc(a.faction)} · ${a.pts} pts · socle ${esc(a.socle)}${a.illustrateur ? ' · illu. ' + esc(a.illustrateur) : ''}</div>
+      ${a.valide ? '' : '<div class="alert" role="note"><b>⚠ Équilibrage non validé</b>Le profil et le coût de cet agent peuvent encore changer.</div>'}
       <div class="tog seg" role="group" aria-label="Profil"><button data-w="0" aria-pressed="${!wounded}">Sain</button><button data-w="1" aria-pressed="${wounded}">Estropié${diff ? '' : ' (identique)'}</button></div>
       <div class="kw">${esc(a.mots.join(' · '))}</div>
       <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
-      <div class="badges">${a.valide ? '<span class="bdg ok">équilibrage validé</span>' : '<span class="bdg">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
+      <div class="badges">${a.valide ? '<span class="bdg ok">équilibrage validé</span>' : ''}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
       ${teams.length ? `<p class="small mute" style="margin-top:10px">Teams préconstruites : ${esc(teams.join(', '))}</p>` : ''}
       <div class="row"><button class="pri" data-add="${a.id}" data-close>${n ? `Ajouter (déjà ×${n})` : 'Ajouter à mon équipe'}</button></div>
@@ -390,7 +391,7 @@ function renderTeam() {
   $('#tAgents').innerHTML = team.agents.map((id, i) => {
     const a = AG.get(id), L = team.leader === i;
     return `<li><button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>
-      <span class="n" data-open="${id}">${esc(a.nom)}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
+      <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   $('#tOrdres').innerHTML = team.ordres.map((id, i) => {
     const o = OR.get(id);
