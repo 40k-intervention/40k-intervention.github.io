@@ -82,6 +82,27 @@ for (const o of D.ordres) {
   o._q = norm([o.tactique, o.commandement, o.descTac, o.descCom].join(' '));
   o._kw = [...new Set([...(o.descTac + o.descCom).matchAll(/<b>([^<]+)<\/b>/g)].map(m => norm(m[1]).replace(/s$/, '')))];
 }
+// Synergies : mots-clés d'agent cités (en gras) dans le texte d'un ordre ou dans les capacités d'un agent.
+const kwKey = m => norm(m).replace(/s$/, '');
+const ALLKW = new Map();                       // clé normalisée → libellé
+for (const a of D.agents) for (const m of a.mots) if (!ALLKW.has(kwKey(m))) ALLKW.set(kwKey(m), m);
+const KW_RE = [...ALLKW.keys()].sort((x, y) => y.length - x.length).map(k => [k, new RegExp('(^|[^a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + 's?($|[^a-z])')]);
+function refsIn(html) {
+  const found = new Set();
+  for (const [, b] of String(html).matchAll(/<b>([\s\S]*?)<\/b>/g)) { const t = norm(b); for (const [k, re] of KW_RE) if (re.test(t)) found.add(k); }
+  return [...found];
+}
+for (const o of D.ordres) o.refs = refsIn(o.descTac + o.descCom);
+for (const a of D.agents) a.refs = refsIn([...a.sain.capas, ...a.estropie.capas].map(c => c.texte).join(' '));
+// [{ k, label, n }] : n = agents de l'équipe qui portent ce mot-clé
+const synInfo = x => x.refs.map(k => ({ k, label: ALLKW.get(k), n: team.agents.filter(i => AG.get(i).mots.some(m => kwKey(m) === k)).length }));
+const hasSyn = x => team.agents.length > 0 && synInfo(x).some(r => r.n > 0);
+function synHtml(x) {
+  const r = synInfo(x); if (!r.length) return '';
+  const tot = team.agents.length;
+  return `<div class="synline"><b>Synergie :</b> ${r.map(({ label, n }) => n ? `<span class="syn-on">${esc(label)} (${n}/${tot})</span>` : `<span class="syn-off">${esc(label)}</span>`).join(', ')}</div>`;
+}
+const synBadge = x => hasSyn(x) ? `<span class="synbadge" title="Synergie avec ton équipe : ${esc(synInfo(x).filter(r => r.n).map(r => r.label).join(', '))}" aria-label="Synergie avec ton équipe">⚡</span>` : '';
 for (const t of D.teams) t._q = norm([t.nom, t.desc, ...t.agents.map(i => AG.get(i).nom), ...t.ordres.map(i => OR.get(i).tactique + ' ' + OR.get(i).commandement)].join(' '));
 
 /* ------------------------------------------------------------------ texte riche du tableur */
@@ -366,7 +387,7 @@ $('#reset').addEventListener('click', () => {
 
 /* ------------------------------------------------------------------ listes */
 const teamKw = () => new Set(team.agents.flatMap(i => AG.get(i).mots.map(m => norm(m).replace(/s$/, ''))));
-const synergy = (o, kw) => o._kw.filter(k => kw.has(k));
+const synergy = (o) => synInfo(o).filter(r => r.n).map(r => r.label);
 
 // Prédicat de filtrage. `skip` ignore un groupe de tags (pour compter ses valeurs comme des facettes).
 function matcher(skip) {
@@ -389,7 +410,7 @@ function matcher(skip) {
     return o => qok(o)
       && (skip === 'cats' || !f.cats.size || o.cats.some(c => f.cats.has(c)))
       && (skip === 'timing' || !f.timing.size || f.timing.has(stripTags(o.timingTac)) || f.timing.has(stripTags(o.timingCom)))
-      && (!f.syn || synergy(o, kw).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id));
+      && (!f.syn || synergy(o).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id));
   }
   return t => qok(t) && (skip === 'faction' || !f.faction.size || t.agents.some(i => f.faction.has(AG.get(i).faction)));
 }
@@ -428,7 +449,7 @@ function agentCard(a) {
        <ul class="caps">${a.sain.capas.map(c => `<li class="${c.icone === 'leader' ? 'ld' : ''}"><span class="t">${esc(stripTags(c.nom))}</span></li>`).join('')}</ul>
        <div class="badges">${a.valide ? '' : '<span class="bdg nv">équilibrage non validé</span>'}${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}<span class="bdg">socle ${esc(a.socle)}</span></div></div>`;
   const ld = team.leader >= 0 && team.agents[team.leader] === a.id;
-  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}${ld ? ' isleader' : ''}">${view === 'carte' ? '' : head}${body}<div class="ft">
+  return `<article class="ag${n ? ' in' : ''}${n >= a.max ? ' full' : ''}${ld ? ' isleader' : ''}">${synBadge(a)}${view === 'carte' ? '' : head}${body}<div class="ft">
     <button data-open="${a.id}">Détails</button>
     ${addBtn(a, 'add', 'Ajouter')}</div></article>`;
 }
@@ -446,17 +467,17 @@ function ordreHalves(o) {
   return half('tac', o.tactique, o.timingTac, o.descTac) + half('com', o.commandement, o.timingCom, o.descCom);
 }
 function ordreCard(o, kw) {
-  const inT = team.ordres.includes(o.id), syn = synergy(o, kw), used = ordreTeams.get(o.id);
-  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}
-    <div class="ft">${syn.length ? `<span class="syn">Synergie : ${esc(syn.join(', '))}</span>` : ''}${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
+  const inT = team.ordres.includes(o.id), syn = synergy(o), used = ordreTeams.get(o.id);
+  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${synBadge(o)}${ordreHalves(o)}
+    <div class="ft">${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
     <button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
 }
 // Détail d'une carte d'ordre (depuis la colonne de l'équipe)
 function openOrdre(id) {
-  const o = OR.get(id), inT = team.ordres.includes(id), used = ordreTeams.get(id), syn = synergy(o, teamKw());
+  const o = OR.get(id), inT = team.ordres.includes(id), used = ordreTeams.get(id), syn = synergy(o);
   $('#dlgBody').innerHTML = `<div class="dlgo"><div class="head"><h2>${esc(o.tactique)} // ${esc(o.commandement)}</h2><button class="x" data-close aria-label="Fermer">✕</button></div>
     <article class="or${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}</article>
-    <p class="small mute">Type : ${esc(o.cats.join(', '))}${used ? ' · Teams préconstruites : ' + esc(used.join(', ')) : ''}${syn.length ? ' · Synergie : ' + esc(syn.join(', ')) : ''}</p>
+    <p class="small mute">Type : ${esc(o.cats.join(', '))}${used ? ' · Teams préconstruites : ' + esc(used.join(', ')) : ''}</p>${synHtml(o)}
     <div class="row"><button class="${inT ? '' : 'pri'}" data-ordre="${id}" data-close>${inT ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button></div></div>`;
   $('#dlg').classList.add('narrow');
   if (!$('#dlg').open) $('#dlg').showModal();
@@ -606,6 +627,7 @@ function openAgent(id, wounded = false) {
       <div class="stats" style="margin:8px 0">${statsHtml(p)}</div>
       <div class="badges">${a.mercenaire ? '<span class="bdg merc">Mercenaire</span>' : ''}</div>
       ${p.capas.map(c => `<div class="capfull"><h4>${esc(stripTags(c.nom))}${c.dmg != null ? ` <span class="st" title="Dégâts">✹ <b>${esc(c.dmg)}</b></span>` : ''}</h4>${rich(c.texte, a.nom)}</div>`).join('')}
+      ${synHtml(a)}
       ${a.regles.size ? `<details class="rules" open><summary>Mots-clés de règles (${a.regles.size})</summary><dl>${RULES.filter(r => a.regles.has(r[0])).map(([k, , d]) => {
         const xs = a.regles.get(k);
         return `<dt>${esc(k)}${xs.length ? ' ' + xs.join(', ') : ''}</dt><dd>${esc(d).replace(/\n/g, '<br>')}</dd>`; }).join('')}</dl></details>` : ''}
