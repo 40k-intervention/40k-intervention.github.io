@@ -263,17 +263,20 @@ function chipGroup(title, set, counts, opts = {}) {
     <div class="chips${more ? ' more' : ''}">${keys.map(k => `<button class="chip" data-k="${esc(k)}" aria-pressed="${set.has(String(k))}">${esc(opts.fmt ? opts.fmt(k) : k)}<span class="n">${counts.get(k)}</span></button>`).join('')}</div>
     ${more ? `<button class="link" data-more>Voir tout (${keys.length})</button>` : ''}</div>`;
 }
-const PTS_RANGE = () => { const v = D.agents.map(a => a.pts).filter(Number.isFinite); return [Math.min(...v), Math.max(...v)]; };
+// Le slider ne propose que les coûts existants (4, 5, 6, 8, 10, 15…) : ses positions sont des indices dans PTS_VALUES.
+const PTS_VALUES = [...new Set(D.agents.map(a => a.pts).filter(Number.isFinite))].sort((a, b) => a - b);
+const PTS_RANGE = () => [PTS_VALUES[0], PTS_VALUES[PTS_VALUES.length - 1]];
 const ptsBounds = f => { const [mn, mx] = PTS_RANGE(); const lo = f.ptsMin === '' ? mn : +f.ptsMin, hi = f.ptsMax === '' ? mx : +f.ptsMax; return [lo, hi, mn, mx]; };
 const ptsLabel = (lo, hi, mn, mx) => lo === mn && hi === mx ? 'Tous' : lo === hi ? `${lo} pts` : `${lo} – ${hi} pts`;
+const ptsPc = v => PTS_VALUES.length < 2 ? 0 : PTS_VALUES.indexOf(v) / (PTS_VALUES.length - 1) * 100;
 function ptsSlider(f) {
-  const [lo, hi, mn, mx] = ptsBounds(f), pc = v => mx === mn ? 0 : (v - mn) / (mx - mn) * 100;
+  const [lo, hi, mn, mx] = ptsBounds(f), last = PTS_VALUES.length - 1;
   return `<div class="fgroup" id="ptsGroup"><h3>Coût<small id="ptsLbl">${ptsLabel(lo, hi, mn, mx)}</small></h3>
-    <div class="range" style="--lo:${pc(lo)}%;--hi:${pc(hi)}%">
-      <input type="range" data-pts="ptsMin" min="${mn}" max="${mx}" step="1" value="${lo}" aria-label="Coût minimum">
-      <input type="range" data-pts="ptsMax" min="${mn}" max="${mx}" step="1" value="${hi}" aria-label="Coût maximum">
+    <div class="range" style="--lo:${ptsPc(lo)}%;--hi:${ptsPc(hi)}%">
+      <input type="range" data-pts="ptsMin" min="0" max="${last}" step="1" value="${PTS_VALUES.indexOf(lo)}" aria-label="Coût minimum" aria-valuetext="${lo} pts">
+      <input type="range" data-pts="ptsMax" min="0" max="${last}" step="1" value="${PTS_VALUES.indexOf(hi)}" aria-label="Coût maximum" aria-valuetext="${hi} pts">
     </div>
-    <div class="range-ends"><span>${mn}</span><span>${mx}</span></div></div>`;
+    <div class="range-ticks">${PTS_VALUES.map((v, k) => `<span style="left:${k / last * 100}%">${v}</span>`).join('')}</div></div>`;
 }
 const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}>${esc(label)}</label>`;
 
@@ -336,12 +339,13 @@ $('#filterBody').addEventListener('input', e => {
   const k = e.target.dataset.pts;
   if (!k) return;
   const f = F[tab], g = e.target.closest('.range'), [a, b] = g.querySelectorAll('input');
-  let lo = +a.value, hi = +b.value;
-  if (lo > hi) { if (k === 'ptsMin') a.value = lo = hi; else b.value = hi = lo; }
-  const [, , mn, mx] = ptsBounds(f), pc = v => mx === mn ? 0 : (v - mn) / (mx - mn) * 100;
+  let li = +a.value, hiI = +b.value;
+  if (li > hiI) { if (k === 'ptsMin') a.value = li = hiI; else b.value = hiI = li; }
+  const lo = PTS_VALUES[li], hi = PTS_VALUES[hiI], [mn, mx] = PTS_RANGE();
   f.ptsMin = lo === mn ? '' : lo; f.ptsMax = hi === mx ? '' : hi;
-  g.style.setProperty('--lo', pc(lo) + '%'); g.style.setProperty('--hi', pc(hi) + '%');
-  a.style.zIndex = lo >= mx ? 3 : '';          // poignée min attrapable quand elle est collée au maximum
+  a.setAttribute('aria-valuetext', lo + ' pts'); b.setAttribute('aria-valuetext', hi + ' pts');
+  g.style.setProperty('--lo', ptsPc(lo) + '%'); g.style.setProperty('--hi', ptsPc(hi) + '%');
+  a.style.zIndex = hi === lo && hi === mx ? 3 : '';   // poignée min attrapable quand elle est collée au maximum
   $('#ptsLbl').textContent = ptsLabel(lo, hi, mn, mx);
   renderList();
 });
