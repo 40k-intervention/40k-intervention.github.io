@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.6.5';
+const APP_VERSION = '1.6.6';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -327,7 +327,7 @@ const chk = (k, label, on) => `<label class="chk"><input type="checkbox" data-ch
 const GROUPS = {
   agents: [['faction', 'Faction', a => a.faction, { icons: true }], null, ['mots', 'Mots-clés', a => a.mots.filter(m => m !== a.faction), { hint: 'tous requis' }], ['socle', 'Socle', a => a.socle], ['regles', 'Règles spéciales', a => [...a.regles.keys()], { hint: 'au moins une' }]],
   ordres: [['cats', 'Type de carte', o => o.cats], ['timing', 'Moment de jeu', o => [o.timingTac, o.timingCom].map(stripTags)]],
-  teams: [['faction', 'Faction', t => [...new Set(t.agents.map(i => AG.get(i).faction))], { icons: true }]]
+  teams: [['faction', 'Faction', t => teamFactions(t), { icons: true }]]
 };
 // Compte de chaque tag parmi les éléments qui passent les autres filtres ; un tag à 0 disparaît, sauf s'il est sélectionné.
 function groupCounts(key, fn) {
@@ -455,7 +455,7 @@ function matcher(skip) {
       && (skip === 'timing' || !f.timing.size || f.timing.has(stripTags(o.timingTac)) || f.timing.has(stripTags(o.timingCom)))
       && (!f.syn || synergy(o).length) && (!f.used || ordreTeams.has(o.id)) && (!f.inteam || team.ordres.includes(o.id));
   }
-  return t => qok(t) && (skip === 'faction' || !f.faction.size || t.agents.some(i => f.faction.has(AG.get(i).faction)));
+  return t => qok(t) && (skip === 'faction' || !f.faction.size || teamFactions(t).some(x => f.faction.has(x)));
 }
 const ITEMS = () => ({ agents: D.agents, ordres: D.ordres, teams: D.teams })[tab];
 
@@ -548,6 +548,11 @@ const TEAM_BANNERS = {
   'bande de bouzilleurs': 'bouzilleurs_a', 'bande de bouzilleurs b': 'bouzilleurs_b', 'kroots': 'kroots',
   'lames de khaine': 'lames_khaine', "les rescapes de l'enfer": 'rescapes_enfer', "les serres de l'empereur": 'serres_empereur'
 };
+// Faction(s) d'une team préconstruite : celles de ses agents hors Mercenaires (repli sur tous si elle n'a que des Mercenaires)
+function teamFactions(t) {
+  const own = t.agents.map(i => AG.get(i)).filter(a => !a.mercenaire);
+  return [...new Set((own.length ? own : t.agents.map(i => AG.get(i))).map(a => a.faction))];
+}
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
   const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
