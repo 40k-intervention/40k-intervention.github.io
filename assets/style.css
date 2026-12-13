@@ -465,3 +465,11 @@ header .act{grid-row:1;align-self:center}
   #viewSeg button{padding:6px 12px}
   #viewSeg .vlbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
+
+/* boutons Copier le lien / Vider : icône + texte sur ordinateur, icône seule sur mobile */
+.icbtn{display:inline-flex;align-items:center;gap:6px}
+.icbtn .vic{flex:none}
+@media(max-width:760px){
+  .icbtn{padding:6px 12px}
+  .icbtn .vlbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
