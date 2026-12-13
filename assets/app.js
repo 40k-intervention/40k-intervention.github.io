@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.6.9';
+const APP_VERSION = '1.7.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -563,7 +563,8 @@ function teamCard(t) {
   return `<article class="tm-card">${img}<h3>${esc(t.nom)}</h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>
-    <div class="small"><b>Ordres :</b> ${t.ordres.map(i => esc(OR.get(i).tactique + ' // ' + OR.get(i).commandement)).join(' · ') || '—'}</div>
+    <div class="tm-ords"><b>Ordres</b>${t.ordres.length ? `<ul>${t.ordres.map(i => { const o = OR.get(i);
+      return `<li><button class="on" data-openo="${i}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button></li>`; }).join('')}</ul>` : ' —'}</div>
     <div class="ft"><button class="pri" data-load="${t.idx}">Charger</button>${t.alternatifs.length ? `<button data-loadalt="${t.idx}">Charger avec les alternatifs</button>` : ''}</div></article>`;
 }
 

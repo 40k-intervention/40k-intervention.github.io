@@ -485,3 +485,12 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .cards > .tm-card,.cards > .tm-card.tilt{transform:scale(1)}
 .cards > .tm-card.tilt{transform:scale(1.03)}
 .cards > .tm-card::after{content:none}
+
+/* cartes d'ordre des teams préconstruites : deux lignes colorées, cliquables */
+.tm-ords{font-size:13px}
+.tm-ords > b{display:block;margin-bottom:4px}
+.tm-ords ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tm-ords .on{width:100%;display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;min-height:0;text-align:left;cursor:zoom-in}
+.tm-ords .oh{display:block;padding:3px 7px;border-radius:4px;color:#fff;font:500 12px/1.25 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.tm-ords .on:hover .oh,.tm-ords .on:focus-visible .oh{filter:brightness(1.18)}
+.tm-ords .on{align-items:stretch}.tm-ords li{display:flex}
