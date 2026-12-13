@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -565,7 +565,7 @@ function renderList() {
 
 /* ------------------------------------------------------------------ animation d'ajout : la carte vole jusqu'à l'équipe */
 function flyToTeam(from, img, a, target) {
-  const li = target || $('#tAgents').lastElementChild;
+  const li = target || (a && a.id != null && $(`#tAgents li[data-id="${a.id}"]`)) || $('#tAgents').lastElementChild;
   const visible = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
   const to = visible(li) || visible($('#fab'));
   if (li) { li.classList.remove('just'); void li.offsetWidth; li.classList.add('just'); }
@@ -713,10 +713,13 @@ function renderTeam() {
   ti.hidden = !ic;
   if (ic) { if (ti.getAttribute('src') !== ic) ti.src = ic; ti.title = 'Faction : ' + fac; }
   $('#teamFaction').textContent = fac ? `Faction : ${fac} · ${team.agents.length} agent${team.agents.length > 1 ? 's' : ''}` : '';
-  $('#tAgents').innerHTML = team.agents.map((id, i) => {
-    const a = AG.get(id), L = team.leader === i;
-    return `<li${L ? ' class="isleader"' : ''}>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
-      <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}</span><span class="p">${a.pts} pts</span><button data-rm="${i}" aria-label="Retirer ${esc(a.nom)}">✕</button></li>`;
+  // un agent présent plusieurs fois = une seule ligne « ×N »
+  const rows = [];
+  team.agents.forEach((id, i) => { const r = rows.find(r => r.id === id); r ? r.idx.push(i) : rows.push({ id, idx: [i] }); });
+  $('#tAgents').innerHTML = rows.map(({ id, idx }) => {
+    const a = AG.get(id), L = idx.includes(team.leader), i = L ? team.leader : idx[0], n = idx.length;
+    return `<li data-id="${id}" data-idx="${idx.join(',')}"${L ? ' class="isleader"' : ''}>${a.leader || L ? `<button class="lead" data-lead="${i}" aria-pressed="${L}" title="${L ? 'Leader' : 'Désigner comme leader'}${a.leader ? ' — ' + esc(stripTags(a.leader)) : ' (pas de capacité Leader)'}">${L ? '★' : '☆'}</button>` : '<span class="lead nolead" aria-hidden="true"></span>'}
+      <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}${n > 1 ? ` <span class="mult" aria-label="${n} exemplaires">×${n}</span>` : ''}</span><span class="p">${a.pts * n} pts</span><button data-rm="${idx[n - 1]}" aria-label="Retirer ${n > 1 ? 'un exemplaire de ' : ''}${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   const { alloc, cover } = freeInfo();
   const oli = (id, extra) => { const o = OR.get(id); return `<li class="oli"><button class="n on" data-openo="${id}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
@@ -734,14 +737,15 @@ function renderTeam() {
 $('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
 // Nouveau leader : il passe en tête de liste, avec une animation de glissement (FLIP) des lignes.
 let leaderBusy = false;
+const rowOf = i => [...$('#tAgents').children].find(li => (li.dataset.idx || '').split(',').includes(String(i)));
 function setLeader(i) {
   if (leaderBusy) return;
-  const li = $('#tAgents').children[i];
+  const li = rowOf(i);
   if (!li || matchMedia('(prefers-reduced-motion:reduce)').matches) return moveLeader(i);
   // 1. éclat doré qui balaye l'encart, 2. remontée en tête de liste
   leaderBusy = true;
   // l'ancien leader perd tout de suite son affichage de leader
-  const old = team.leader >= 0 ? $('#tAgents').children[team.leader] : null;
+  const old = team.leader >= 0 ? rowOf(team.leader) : null;
   if (old && old !== li) {
     old.classList.remove('isleader');
     const os = old.querySelector('.lead');
@@ -753,14 +757,15 @@ function setLeader(i) {
   setTimeout(() => { leaderBusy = false; moveLeader(i); }, 550);
 }
 function moveLeader(i) {
-  const lis = [...$('#tAgents').children], before = lis.map(li => li.getBoundingClientRect().top);
+  const top = li => li.getBoundingClientRect().top;
+  const before = new Map([...$('#tAgents').children].map(li => [li.dataset.id, top(li)]));
   const order = [i, ...team.agents.map((_, k) => k).filter(k => k !== i)];
   team.agents = order.map(k => team.agents[k]);
   team.leader = 0;
   changed(`${AG.get(team.agents[0]).nom} est le nouveau leader.`);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   [...$('#tAgents').children].forEach((li, p) => {
-    const dy = before[order[p]] - li.getBoundingClientRect().top;
+    const dy = (before.get(li.dataset.id) ?? top(li)) - top(li);
     if (!dy && p) return;
     li.animate(p === 0
       ? [{ transform: `translateY(${dy}px) scale(1.04)`, zIndex: 2 }, { transform: 'translateY(0) scale(1.06)', offset: .7, zIndex: 2 }, { transform: 'none', zIndex: 2 }]
