@@ -494,3 +494,4 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .tm-ords .oh{display:block;padding:3px 7px;border-radius:4px;color:#fff;font:500 12px/1.25 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .tm-ords .on:hover .oh,.tm-ords .on:focus-visible .oh{filter:brightness(1.18)}
 .tm-ords .on{align-items:stretch}.tm-ords li{display:flex}
+.box h2 .hpts{float:right;font:600 14px Inter,sans-serif;text-transform:none;letter-spacing:0;color:var(--acc);line-height:1.6}

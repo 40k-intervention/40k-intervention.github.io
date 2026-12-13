@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -744,12 +744,16 @@ function renderTeam() {
   const groups = [...alloc].map(([cat, { n, label }]) => {
     const ids = team.ordres.filter((id, i) => cover[i] === cat), full = ids.length >= n;
     return `<li class="fgrp"><details data-cat="${esc(cat)}"${freeClosed.has(cat) ? '' : ' open'}><summary><span>${esc(label)} gratuites</span><span class="cnt${full ? ' full' : ''}">${ids.length}/${n}</span></summary>
-      <ul class="tlist">${ids.map(id => oli(id, '')).join('') || `<li class="ph">Ajoute jusqu'à ${n} carte${n > 1 ? 's' : ''} ${esc(label)} depuis l'onglet Cartes d'ordre</li>`}</ul></details></li>`;
+      <ul class="tlist">${ids.map(id => oli(id, '<span class="p">0 pts</span>')).join('') || `<li class="ph">Ajoute jusqu'à ${n} carte${n > 1 ? 's' : ''} ${esc(label)} depuis l'onglet Cartes d'ordre</li>`}</ul></details></li>`;
   }).join('');
   const paid = team.ordres.filter((id, i) => !cover[i]);
   const base = `<li class="sub"><span>Ordres de base</span><span class="cnt${paid.length >= 2 ? ' full' : ''}">${Math.min(paid.length, 2)}/2</span></li>` +
-    (paid.map((id, k) => oli(id, `<span class="p">${k < 2 ? 'incluse' : 'supp.'}</span>`)).join('') || '<li class="ph">Aucune carte d\'ordre</li>');
+    (paid.map((id, k) => { const j = k - 2;   // j-ième carte supplémentaire
+      const c = j < 0 ? 0 : j < 3 ? EXTRA_COST[j + 1] - EXTRA_COST[j] : null;
+      return oli(id, `<span class="p"${c === null ? ' title="Plus de 3 cartes supplémentaires : non autorisé"' : ''}>${c === null ? '✕ max' : c + ' pts'}</span>`); }).join('') || '<li class="ph">Aucune carte d\'ordre</li>');
   $('#tOrdres').innerHTML = groups + base;
+  const agPts = team.agents.reduce((t, i) => t + AG.get(i).pts, 0), orPts = ordreCost();
+  $('#hAg').textContent = agPts + ' pts'; $('#hOr').textContent = (orPts >= 99 ? '—' : orPts) + ' pts';
   $('#checks').innerHTML = checks().map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
 }
 $('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
