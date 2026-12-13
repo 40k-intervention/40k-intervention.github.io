@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.6.8';
+const APP_VERSION = '1.6.9';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -547,6 +547,7 @@ const TEAM_BANNERS = {
   'cercle hierotek': 'cercle_hierotek', 'unite speciale kasrkin': 'kasrkin',
   'bande de bouzilleurs': 'bouzilleurs_a', 'bande de bouzilleurs b': 'bouzilleurs_b', 'kroots': 'kroots',
   'ce not butin !': 'ce_not_butin', 'suivre la piste': 'suivre_piste',
+  "l'innocence n'existe pas": 'innocence_existe_pas',
   'lames de khaine': 'lames_khaine', "les rescapes de l'enfer": 'rescapes_enfer', "les serres de l'empereur": 'serres_empereur'
 };
 // Faction(s) d'une team préconstruite : celles de ses agents hors Mercenaires (repli sur tous si elle n'a que des Mercenaires)
