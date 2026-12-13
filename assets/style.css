@@ -479,3 +479,5 @@ header .act{grid-row:1;align-self:center}
 .tlist .mult{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;line-height:18px}
 footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opacity:.85}
 .unoff{color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:.92em}
+.teambanner{display:block;width:calc(100% + 24px);margin:-12px -12px 0;aspect-ratio:383/250;object-fit:cover;border-radius:12px 12px 0 0}
+.tm-card .teambanner + h3{border-radius:0}

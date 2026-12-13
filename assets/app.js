@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -539,10 +539,16 @@ function openOrdre(id) {
   $('#dlg').classList.add('narrow');
   if (!$('#dlg').open) $('#dlg').showModal();
 }
+// Bannières d'illustration des teams préconstruites (remplacent l'image de la carte de liste, qui doublonne la description)
+const TEAM_BANNERS = {
+  'rangers skitarii': 'rangers_skitarii', 'incursion sicarienne': 'incursion_sicarienne',
+  'garde du libre marchand': 'garde_libre_marchand', 'chevaliers gris': 'chevaliers_gris'
+};
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
   const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
-  const img = view === 'carte' ? imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"') : '';
+  const bn = TEAM_BANNERS[norm(t.nom)];
+  const img = view !== 'carte' ? '' : bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">` : imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"');
   return `<article class="tm-card">${img}<h3>${esc(t.nom)}</h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>
