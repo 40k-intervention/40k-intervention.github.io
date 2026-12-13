@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -542,7 +542,8 @@ function openOrdre(id) {
 // Bannières d'illustration des teams préconstruites (remplacent l'image de la carte de liste, qui doublonne la description)
 const TEAM_BANNERS = {
   'rangers skitarii': 'rangers_skitarii', 'incursion sicarienne': 'incursion_sicarienne',
-  'garde du libre marchand': 'garde_libre_marchand', 'chevaliers gris': 'chevaliers_gris'
+  'garde du libre marchand': 'garde_libre_marchand', 'chevaliers gris': 'chevaliers_gris',
+  'lames de khaine': 'lames_khaine', "les rescapes de l'enfer": 'rescapes_enfer', "les serres de l'empereur": 'serres_empereur'
 };
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
