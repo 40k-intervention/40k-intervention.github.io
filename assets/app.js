@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -406,8 +406,19 @@ function placeTabs() {
   if (mobileMQ.matches) { if (tabs.parentElement !== box) box.insertBefore(tabs, $('#filterBody')); }
   else if (tabs.parentElement !== $('#center')) $('#center').insertBefore(tabs, $('#list'));
 }
-mobileMQ.addEventListener('change', placeTabs);
+mobileMQ.addEventListener('change', () => { placeTabs(); if (!mobileMQ.matches) teamSheet(false); });
 placeTabs();
+// Mobile : « Mon équipe » s'ouvre en panneau par-dessus la liste, sans perdre la position de défilement.
+function teamSheet(open) {
+  document.body.classList.toggle('sheet-open', open);
+  $('#team').classList.toggle('sheet', open);
+  $('#fab').setAttribute('aria-expanded', open);
+  if (open) $('#teamClose').focus(); else $('#fab').focus({ preventScroll: true });
+}
+$('#fab').addEventListener('click', e => { if (!mobileMQ.matches) return; e.preventDefault(); teamSheet(!$('#team').classList.contains('sheet')); });
+$('#teamClose').addEventListener('click', () => teamSheet(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#team').classList.contains('sheet') && !$('#dlg').open) teamSheet(false); });
+
 $('#ftog').addEventListener('click', e => { const b = $('#filters .box'); b.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', b.classList.contains('open')); });
 $('#q').addEventListener('input', e => { F[tab].q = e.target.value; renderList(); });
 $('#sort').addEventListener('change', e => { F[tab].sort = e.target.value; renderList(); });

@@ -51,6 +51,7 @@
 
   <aside id="team" aria-label="Mon équipe">
     <div class="box sticky">
+      <button id="teamClose" class="teamclose" aria-label="Fermer mon équipe">✕</button>
       <div class="tnamerow"><img id="teamIcon" class="ticon" alt="" hidden><input id="teamName" class="tname" value="Mon équipe" aria-label="Nom de l'équipe" maxlength="60"></div>
       <div class="gauge"><div id="gBar"></div><span id="gTxt"></span></div>
       <div id="teamFaction" class="mute small"></div>
@@ -69,7 +70,7 @@
   </aside>
 </main>
 
-<a id="fab" class="fab" href="#team">Mon équipe · <span id="fabPts">0</span>/30</a>
+<a id="fab" class="fab" href="#team" aria-controls="team" aria-expanded="false">Mon équipe · <span id="fabPts">0</span>/30</a>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <dialog id="exp">
   <div class="exphead"><h2>Export texte</h2><button class="x" data-close aria-label="Fermer">✕</button></div>

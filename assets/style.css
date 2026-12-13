@@ -441,3 +441,19 @@ header .act{grid-column:2;grid-row:1 / span 2;margin:0;align-self:start}
 header .sub{grid-column:1 / -1}
 header .act{grid-row:1;align-self:center}
 @media(max-width:420px){header h1{font-size:22px;white-space:nowrap}}
+
+.teamclose{display:none}
+@media(max-width:760px){
+  /* « Mon équipe » en panneau plein écran par-dessus la recherche */
+  #team{display:none}
+  #team.sheet{display:block;position:fixed;inset:0;z-index:30;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:10px;animation:sheetIn .22s ease-out}
+  #team.sheet .box{position:relative;padding-top:48px}
+  #team.sheet .teamclose{display:flex;align-items:center;justify-content:center;position:absolute;top:8px;right:8px;width:40px;height:40px;border:1px solid #fff;font-size:16px}
+  body.sheet-open{overflow:hidden}
+  body.sheet-open .fab{display:none}
+  @keyframes sheetIn{from{transform:translateY(24px);opacity:0}}
+  /* titre et bouton de l'éditeur alignés */
+  header .act{align-self:center}
+  header h1{align-self:center;line-height:36px}
+}
+@media(max-width:420px){header h1{font-size:min(22px,6vw);overflow:hidden;text-overflow:ellipsis}header{gap:2px 8px}}
