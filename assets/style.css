@@ -428,3 +428,16 @@ dialog.narrow{max-width:min(560px,96vw)}
   #filters .tabs .tabtools{margin-top:6px}
   #filters .box.open #filterBody{max-height:55vh;overflow:auto;overscroll-behavior:contain}
 }
+
+/* en-tête compact : titre et phrase à gauche, bouton de l'éditeur en haut à droite */
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:start;padding:10px 16px}
+header h1{grid-column:1;grid-row:1;line-height:1.1}
+header .sub{grid-column:1;grid-row:2}
+header .act{grid-column:2;grid-row:1 / span 2;margin:0;align-self:start}
+.mapbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #fff!important;white-space:nowrap;min-height:36px;padding:5px 10px 5px 12px}
+.mapbtn .chev{color:var(--acc)}
+.mapbtn:hover{border-color:var(--acc)!important}
+@media(max-width:420px){.mapbtn{font-size:13px;padding:4px 8px}header .sub{font-size:13px}}
+header .sub{grid-column:1 / -1}
+header .act{grid-row:1;align-self:center}
+@media(max-width:420px){header h1{font-size:22px;white-space:nowrap}}
