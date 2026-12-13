@@ -21,6 +21,7 @@ button{background:var(--panel);border:1px solid var(--line);border-radius:8px;mi
 button:hover{border-color:var(--mute)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.unoff{color:#ff6a00;font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:.92em}
 </style>
 </head>
 <body>
@@ -32,7 +33,7 @@ header .act{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
 </style>
 <header>
   <h1>Éditeur de maps</h1>
-  <span class="sub">Warhammer 40k Intervention : grille, décors, objectifs, bordures</span>
+  <span class="sub"><strong class="unoff">Projet de fans non officiel</strong> · Warhammer 40k Intervention : grille, décors, objectifs, bordures</span>
   <div class="act">
     <a class="btn" href="index.html">← Team Builder</a>
     <button id="undo" title="Annuler (Ctrl+Z)">↶ Annuler</button>
@@ -137,7 +138,7 @@ canvas{display:block;margin:0 auto;cursor:crosshair}
 </aside>
 </main>
 
-<footer style="padding:16px 18px 28px;color:#9aa0a6;font-size:12px;line-height:1.5;max-width:900px">Warhammer Intervention est un projet de fans non officiel, gratuit et sans but lucratif, qui n'est ni approuvé, ni soutenu, ni affilié à Games Workshop Limited. Warhammer, Warhammer 40,000, 40K, Kill Team, les noms des factions, des personnages, des unités et des lieux, ainsi que les logos, illustrations et images associés, sont des marques déposées ou des créations protégées de Games Workshop Limited, utilisées ici sans autorisation, uniquement à titre non commercial. Tous droits réservés à leurs propriétaires respectifs ; ce site n'en revendique aucun.</footer>
+<footer style="padding:16px 18px 28px;color:#9aa0a6;font-size:12px;line-height:1.5;max-width:900px">Warhammer Intervention est un projet de fans non officiel, gratuit et sans but lucratif, qui n'est ni approuvé, ni soutenu, ni affilié à Games Workshop Limited. Warhammer, Warhammer 40,000, 40K, Kill Team, les noms des factions, des personnages, des unités et des lieux, ainsi que les logos, illustrations et images associés, sont des marques déposées ou des créations protégées de Games Workshop Limited. Tous droits réservés à leurs propriétaires respectifs ; ce site n'en revendique aucun.</footer>
 <script>
 {
 const PRESETS={
