@@ -399,6 +399,15 @@ $('#filterBody').addEventListener('change', e => {
   if (e.target.dataset.sel) F[tab][e.target.dataset.sel] = e.target.value;
   renderList();
 });
+// Mobile : recherche, onglets, tri et affichage forment un seul bloc collant en haut de l'écran.
+const mobileMQ = matchMedia('(max-width:760px)');
+function placeTabs() {
+  const tabs = $('.tabs'), box = $('#filters .box');
+  if (mobileMQ.matches) { if (tabs.parentElement !== box) box.insertBefore(tabs, $('#filterBody')); }
+  else if (tabs.parentElement !== $('#center')) $('#center').insertBefore(tabs, $('#list'));
+}
+mobileMQ.addEventListener('change', placeTabs);
+placeTabs();
 $('#ftog').addEventListener('click', e => { const b = $('#filters .box'); b.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', b.classList.contains('open')); });
 $('#q').addEventListener('input', e => { F[tab].q = e.target.value; renderList(); });
 $('#sort').addEventListener('change', e => { F[tab].sort = e.target.value; renderList(); });
