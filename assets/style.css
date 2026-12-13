@@ -457,3 +457,11 @@ header .act{grid-row:1;align-self:center}
   header h1{align-self:center;line-height:36px}
 }
 @media(max-width:420px){header h1{font-size:min(22px,6vw);overflow:hidden;text-overflow:ellipsis}header{gap:2px 8px}}
+
+/* toggle Cartes / Fiches : icône + texte sur ordinateur, icône seule sur mobile */
+#viewSeg button{display:inline-flex;align-items:center;gap:6px}
+#viewSeg .vic{flex:none}
+@media(max-width:760px){
+  #viewSeg button{padding:6px 12px}
+  #viewSeg .vlbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
