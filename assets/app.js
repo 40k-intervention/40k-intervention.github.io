@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -365,7 +365,7 @@ function renderFilters() {
     b.innerHTML = groupHtml(GROUPS.teams[0]);
   }
   $('#sort').innerHTML = SORTS[tab].map(([k, l]) => `<option value="${k}" ${f.sort === k ? 'selected' : ''}>${l}</option>`).join('');
-  $('#viewSeg').hidden = tab === 'ordres';
+  $('#viewSeg').hidden = tab !== 'agents';   // Cartes / Fiches : seulement pour les agents (les teams sont toujours en cartes)
 }
 
 $('#filterBody').addEventListener('click', e => {
@@ -552,7 +552,7 @@ function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
   const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
   const bn = TEAM_BANNERS[norm(t.nom)];
-  const img = view !== 'carte' ? '' : bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">` : imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"');
+  const img = bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">` : imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"');
   return `<article class="tm-card">${img}<h3>${esc(t.nom)}</h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>
@@ -563,7 +563,7 @@ function teamCard(t) {
 function renderList() {
   const r = filtered(), L = $('#list');
   refreshChips();
-  L.className = 'grid' + (view === 'carte' && tab !== 'ordres' ? ' cards' : '') + (tab === 'ordres' ? ' ordres' : '');
+  L.className = 'grid' + ((view === 'carte' && tab === 'agents') || tab === 'teams' ? ' cards' : '') + (tab === 'ordres' ? ' ordres' : '');
   const kw = teamKw();
   L.innerHTML = r.map(x => tab === 'agents' ? agentCard(x) : tab === 'ordres' ? ordreCard(x, kw) : teamCard(x)).join('');
   $('#empty').hidden = r.length > 0;
