@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -725,7 +725,7 @@ function renderTeam() {
   $('#fabPts').textContent = tot;
   $('#gBar').style.width = Math.min(100, tot / MAX_PTS * 100) + '%';
   $('#gBar').classList.toggle('over', tot > MAX_PTS);
-  $('#gTxt').textContent = `${tot} / ${MAX_PTS} pts` + (ordreCost() ? ` (dont ${extraCount() > 3 ? '8+' : ordreCost()} pts d'ordres)` : '');
+  $('#gTxt').textContent = `${tot} / ${MAX_PTS} pts`;
   const fac = teamFaction();
   const ic = fac && factionIcon(fac), ti = $('#teamIcon');
   ti.hidden = !ic;
