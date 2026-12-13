@@ -477,3 +477,4 @@ header .act{grid-row:1;align-self:center}
 #clear{color:var(--err);border:1px solid var(--err)}
 #clear:hover{border-color:var(--err);background:color-mix(in srgb,var(--err) 15%,var(--black))}
 .tlist .mult{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;line-height:18px}
+footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opacity:.85}
