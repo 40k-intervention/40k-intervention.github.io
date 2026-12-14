@@ -521,3 +521,11 @@ header .act{display:flex;gap:8px;align-items:center}
 @media(max-width:760px){.rulesbtn{padding:5px 9px}.rulesbtn .vlbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .mapbtn .ms{display:none}
 @media(max-width:420px){.mapbtn .ml{display:none}.mapbtn .ms{display:inline}header .act{gap:6px}}
+
+/* agents des teams préconstruites : même présentation que la colonne de l'équipe */
+.tm-card .tmlist{margin:0;padding:0}
+.tm-card .tmlist li .n{cursor:pointer}
+.tm-card .tmlist li .n:hover{text-decoration:underline}
+.tm-card .tmlist .lead{width:18px;flex:none;text-align:center;color:var(--acc)}
+.tm-card .tmlist li.alt{opacity:.8;border-style:dashed}
+.tm-card .tmlist .alttag{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--mute);border-radius:5px;font-size:11px;color:var(--mute);line-height:16px}

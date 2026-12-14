@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -568,7 +568,11 @@ function teamFactions(t) {
 }
 function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
-  const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
+  // même présentation que la colonne de l'équipe : une boîte par agent (×N si plusieurs), étoile Leader, points au bout
+  const leadId = t.agents.find(i => AG.get(i).leader);
+  const group = ids => ids.reduce((g, i) => { const r = g.find(r => r.id === i); r ? r.n++ : g.push({ id: i, n: 1 }); return g; }, []);
+  const li = ({ id, n }, alt) => { const a = AG.get(id), L = !alt && id === leadId;
+    return `<li class="${alt ? 'alt' : ''}${L ? ' isleader' : ''}"><span class="lead" aria-hidden="true"${a.leader ? ` title="${L ? 'Leader' : 'Capacité Leader'}"` : ''}>${a.leader ? (L ? '★' : '☆') : ''}</span><span class="n" data-open="${id}" tabindex="0" role="button">${esc(a.nom)}${n > 1 ? ` <span class="mult">×${n}</span>` : ''}${alt ? ' <span class="alttag">alternatif</span>' : ''}</span><span class="p">${a.pts * n} pts</span></li>`; };
   const bn = TEAM_BANNERS[norm(t.nom)];
   const img = bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">`
     : '<div class="teambanner pending" role="img" aria-label="Illustration en attente"><span>Image en attente</span></div>';
@@ -576,7 +580,7 @@ function teamCard(t) {
     .map(([f, ic]) => `<img class="tmfac" src="${ic}" alt="${esc(f)}" title="${esc(f)}">`).join('');
   return `<article class="tm-card">${img}<h3>${ics}<span>${esc(t.nom)}</span></h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
-    <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>
+    <ul class="tlist tmlist">${group(t.agents).map(g => li(g)).join('')}${group(t.alternatifs).map(g => li(g, 1)).join('')}${t.libres.map(l => `<li class="alt"><span class="lead"></span><span class="n">${esc(l)}</span></li>`).join('')}</ul>
     <div class="tm-ords"><b>Ordres</b>${t.ordres.length ? `<ul>${t.ordres.map(i => { const o = OR.get(i);
       return `<li><button class="on" data-openo="${i}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button></li>`; }).join('')}</ul>` : ' —'}</div>
     <div class="ft"><button class="pri" data-load="${t.idx}">Charger</button>${t.alternatifs.length ? `<button data-loadalt="${t.idx}">Charger avec les alternatifs</button>` : ''}</div></article>`;
@@ -695,9 +699,11 @@ function showPeek(li) {
   peek.className = 'peek';
   peek.innerHTML = imgTag(a.sain.img, '', 'peekimg', 'remove');
   peek.hidden = false;
-  const w = Math.min(420, r.left - 24), h = w * 1203 / 1800;
-  if (w < 200) { peek.hidden = true; return; }        // pas la place à gauche (petit écran) : pas d'aperçu
-  Object.assign(peek.style, { width: w + 'px', left: (r.left - w - 12) + 'px', top: Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px' });
+  // à gauche de la ligne si la place le permet, sinon à droite ; pas d'aperçu s'il n'y a de place nulle part
+  const wl = Math.min(420, r.left - 24), wr = Math.min(420, innerWidth - r.right - 24), right = wl < 200 && wr >= 200;
+  const w = right ? wr : wl, h = w * 1203 / 1800;
+  if (w < 200) { peek.hidden = true; return; }
+  Object.assign(peek.style, { width: w + 'px', left: (right ? r.right + 12 : r.left - w - 12) + 'px', top: Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px' });
 }
 $('#tAgents').addEventListener('pointerover', e => { const li = e.target.closest('li'); if (li && e.pointerType === 'mouse') showPeek(li); });
 $('#tAgents').addEventListener('pointerleave', () => { peek.hidden = true; });
@@ -705,6 +711,11 @@ $('#tOrdres').addEventListener('pointerover', e => { const li = e.target.closest
 $('#tOrdres').addEventListener('pointerleave', () => { peek.hidden = true; });
 $('#tOrdres').addEventListener('click', e => { peek.hidden = true; const b = e.target.closest('[data-openo]'); if (b) openOrdre(+b.dataset.openo); });
 $('#tAgents').addEventListener('click', () => { peek.hidden = true; });
+$('#list').addEventListener('keydown', e => { const t = e.target.closest('.tmlist [data-open]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
+// aperçu au survol des agents des teams préconstruites
+$('#list').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const li = e.target.closest('.tmlist li'); if (li && li.querySelector('[data-open]')) showPeek(li); else peek.hidden = true; });
+$('#list').addEventListener('pointerleave', () => { peek.hidden = true; });
+$('#list').addEventListener('click', () => { peek.hidden = true; }, true);
 
 /* ------------------------------------------------------------------ détail d'un agent */
 // Navigation précédent / suivant dans la fenêtre de détail : suit la liste affichée (filtres et tri) si l'élément y est,
