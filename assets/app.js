@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.15.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -256,9 +256,12 @@ function toggleOrdre(id) {
   changed();
 }
 function loadTeam(t, withAlt) {
-  if ((team.agents.length || team.ordres.length) && !confirm(`Remplacer l'équipe actuelle par « ${t.nom} » ?`)) return;
+  if ((team.agents.length || team.ordres.length) && !confirm(`Remplacer l'équipe actuelle par « ${t.nom} » ?`)) return false;
   team = { nom: t.nom, agents: [...t.agents, ...(withAlt ? t.alternatifs : [])], leader: -1, ordres: [...t.ordres] };
   team.leader = Math.max(0, team.agents.findIndex(x => AG.get(x).leader));
+  // la faction de la team chargée devient le filtre de faction des agents
+  const fac = teamFaction();
+  if (fac) { F.agents.faction = new Set([fac]); if (tab === 'agents') renderFilters(); }
   changed(`« ${t.nom} » chargée.`);
 }
 
@@ -636,7 +639,7 @@ document.addEventListener('click', e => {
     if (adding && from) { const o = OR.get(id); flyToTeam(from, '', { nom: o.tactique + ' // ' + o.commandement }, (li => li && !li.offsetParent ? li.closest('details')?.querySelector('summary') : li)($(`#tOrdres [data-rmo="${id}"]`)?.closest('li'))); }
   }
   else if (t.dataset.load || t.dataset.loadalt) {
-    loadTeam(D.teams[+(t.dataset.load || t.dataset.loadalt)], !!t.dataset.loadalt);
+    if (loadTeam(D.teams[+(t.dataset.load || t.dataset.loadalt)], !!t.dataset.loadalt) === false) return;
     // ordinateur : remonter en haut de la page pour voir l'équipe chargée
     if (mobileMQ.matches) teamSheet(true);   // mobile : la page ne bouge pas, le panneau de l'équipe s'ouvre
     else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
