@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.18.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -924,4 +924,18 @@ $('#gen').textContent = new Date(D.genere).toLocaleDateString('fr-FR', { day: 'n
 readHash();
 addEventListener('hashchange', () => { readHash(); renderTeam(); renderList(); });
 renderFilters(); renderTeam(); renderList();
+/* ------------------------------------------------------------------ application installable (PWA) */
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Android / ordinateur (Chrome, Edge…) : le navigateur propose l'installation, on l'expose dans un bouton
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('#installBtn').hidden = true; say('Application installée.'); });
+// iPhone / iPad : pas d'invite automatique, on explique la marche à suivre
+if (isIOS && !standalone()) $('#installBtn').hidden = false;
+$('#installBtn').addEventListener('click', async () => {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#installBtn').hidden = true; }
+  else if (isIOS) alert("Pour installer l'application : touche le bouton Partager (le carré avec une flèche) en bas de Safari, puis « Sur l'écran d'accueil ».");
+});
 })();

@@ -533,3 +533,8 @@ header .act{display:flex;gap:8px;align-items:center}
 /* colonne de l'équipe : contour vert lumineux tant que l'équipe est légale */
 #team .box{transition:border-color .3s,box-shadow .3s}
 #team .box.legal{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),0 0 18px color-mix(in srgb,var(--ok) 45%,transparent)}
+
+/* bouton d'installation de l'application (affiché seulement quand c'est possible) */
+.installbtn{display:inline-flex;align-items:center;margin:0 0 10px;border:1px solid #fff;background:var(--black);color:#fff;border-radius:8px;padding:6px 12px;font-size:14px}
+.installbtn[hidden]{display:none}
+.installbtn:hover{border-color:var(--acc)}
