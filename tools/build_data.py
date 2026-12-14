@@ -140,7 +140,7 @@ def main(path):
             if not v:
                 continue
             alt = "alternatif" in v.lower()
-            n = strip_tags(re.sub(r"<fs=\d+>.*?</fs>", "", v))
+            n = strip_tags(re.sub(r"<fs=\d+>[^<]*alternatif[^<]*</fs>", "", v, flags=re.I))   # retire « (Agent alternatif) », garde un nom simplement mis en forme
             if not n.strip():
                 continue
             mult = 1
