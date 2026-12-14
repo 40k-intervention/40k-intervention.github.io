@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.18.2';
+const APP_VERSION = '1.19.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -84,7 +84,7 @@ D.teams.forEach((t, i) => t.idx = i);
 const agentTeams = new Map(), ordreTeams = new Map();
 for (const t of D.teams) {
   for (const id of new Set([...t.agents, ...t.alternatifs])) (agentTeams.get(id) || agentTeams.set(id, []).get(id)).push(t.nom);
-  for (const id of t.ordres) (ordreTeams.get(id) || ordreTeams.set(id, []).get(id)).push(t.nom);
+  for (const id of [...t.ordres, ...(t.ordresAlt || [])]) (ordreTeams.get(id) || ordreTeams.set(id, []).get(id)).push(t.nom);
 }
 // index de recherche
 for (const a of D.agents) a._q = norm([a.nom, a.faction, a.mots.join(' '), ...a.sain.capas.map(c => c.nom + ' ' + c.texte), ...a.estropie.capas.map(c => c.texte)].join(' '));
@@ -257,7 +257,7 @@ function toggleOrdre(id) {
 }
 function loadTeam(t, withAlt) {
   if ((team.agents.length || team.ordres.length) && !confirm(`Remplacer l'équipe actuelle par « ${t.nom} » ?`)) return false;
-  team = { nom: t.nom, agents: [...t.agents, ...(withAlt ? t.alternatifs : [])], leader: -1, ordres: [...t.ordres] };
+  team = { nom: t.nom, agents: [...t.agents, ...(withAlt ? t.alternatifs : [])], leader: -1, ordres: [...t.ordres, ...(withAlt ? t.ordresAlt || [] : [])] };
   team.leader = Math.max(0, team.agents.findIndex(x => AG.get(x).leader));
   // la faction de la team chargée devient le filtre de faction des agents
   const fac = teamFaction();
@@ -556,7 +556,7 @@ const TEAM_BANNERS = {
   'garde du libre marchand': 'garde_libre_marchand', 'chevaliers gris': 'chevaliers_gris',
   'le regiment des tranchees': 'regiment_tranchees', 'suite funeraire necron': 'suite_funeraire',
   'cercle hierotek': 'cercle_hierotek', 'unite speciale kasrkin': 'kasrkin',
-  'bande de bouzilleurs': 'bouzilleurs_a', 'bande de bouzilleurs b': 'bouzilleurs_b', 'kroots': 'kroots',
+  'bande de bouzilleurs': 'bouzilleurs_a', 'kroots': 'kroots',
   'ce not butin !': 'ce_not_butin', 'suivre la piste': 'suivre_piste',
   "l'innocence n'existe pas": 'innocence_existe_pas',
   'lames de khaine': 'lames_khaine', "les rescapes de l'enfer": 'rescapes_enfer', "les serres de l'empereur": 'serres_empereur'
@@ -581,9 +581,9 @@ function teamCard(t) {
   return `<article class="tm-card">${img}<h3>${ics}<span>${esc(t.nom)}</span></h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul class="tlist tmlist">${group(t.agents).map(g => li(g)).join('')}${group(t.alternatifs).map(g => li(g, 1)).join('')}${t.libres.map(l => `<li class="alt"><span class="lead"></span><span class="n">${esc(l)}</span></li>`).join('')}</ul>
-    <div class="tm-ords"><b>Ordres</b>${t.ordres.length ? `<ul>${t.ordres.map(i => { const o = OR.get(i);
-      return `<li><button class="on" data-openo="${i}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button></li>`; }).join('')}</ul>` : ' —'}</div>
-    <div class="ft"><button class="pri" data-load="${t.idx}">Charger</button>${t.alternatifs.length ? `<button data-loadalt="${t.idx}">Charger avec les alternatifs</button>` : ''}</div></article>`;
+    <div class="tm-ords"><b>Ordres</b>${t.ordres.length ? `<ul>${[...t.ordres.map(i => [i, 0]), ...(t.ordresAlt || []).map(i => [i, 1])].map(([i, alt]) => { const o = OR.get(i);
+      return `<li${alt ? ' class="alt" title="Ordre alternatif : chargé avec « Charger avec les alternatifs »"' : ''}><button class="on" data-openo="${i}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button></li>`; }).join('')}</ul>` : ' —'}</div>
+    <div class="ft"><button class="pri" data-load="${t.idx}">Charger</button>${t.alternatifs.length || (t.ordresAlt || []).length ? `<button data-loadalt="${t.idx}">Charger avec les alternatifs</button>` : ''}</div></article>`;
 }
 
 function renderList() {

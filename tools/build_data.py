@@ -135,7 +135,7 @@ def main(path):
         if not r[0]:
             continue
         t = {"nom": clean(r[0]), "desc": clean(r[1]), "img": "Teams Preconstruites_%02d.png" % (len(teams) + 1),
-             "agents": [], "alternatifs": [], "ordres": [], "libres": []}
+             "agents": [], "alternatifs": [], "ordres": [], "ordresAlt": [], "libres": []}
         for v in (r[k] for k in a_cols if k < len(r)):
             if not v:
                 continue
@@ -157,6 +157,8 @@ def main(path):
         for v in (r[k] for k in o_cols if k < len(r)):
             if not v:
                 continue
+            alt = "alternatif" in v.lower()   # « (ordre alternatif) » : chargé avec les agents alternatifs
+            v = re.sub(r"<fs=\d+>[^<]*alternatif[^<]*</fs>", "", v, flags=re.I)
             k = norm(v).replace(" //", " //").strip()
             k = re.sub(r"\s*//\s*", " // ", k)
             oid = okey.get(k)
@@ -164,7 +166,7 @@ def main(path):
                 warnings.append("team %s : ordre inconnu %r" % (t["nom"], v))
                 t["libres"].append(strip_tags(v))
             else:
-                t["ordres"].append(oid)
+                (t["ordresAlt"] if alt else t["ordres"]).append(oid)
         teams.append(t)
 
     out = {"genere": date.today().isoformat(), "agents": agents, "ordres": ordres, "teams": teams}
