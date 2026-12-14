@@ -313,7 +313,7 @@ button[disabled],.ag .ft .add[disabled],.pri[disabled]{background:#3a3d41!import
 
 /* cartes d'ordre : les bandeaux Commandement d'une même rangée sont alignés (sous-grille) */
 .grid.ordres{grid-auto-rows:auto;row-gap:12px}
-.grid.ordres > .or{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.grid.ordres > .or{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
 .grid.ordres > .or .ft{align-self:end}
 
 /* cartes d'ordre classiques : tactique en orange, commandement en rouge */
@@ -500,5 +500,7 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .teambanner.pending{display:flex;align-items:center;justify-content:center;background:#4a4e52;color:#c9cdd1;font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .tm-card h3{display:flex;align-items:center;gap:10px}
 .tm-card .tmfac{width:28px;height:28px;object-fit:contain;flex:none}
-.or .ft .oteams{flex:1 0 100%;padding-bottom:8px;margin-bottom:2px;border-bottom:1px solid var(--line)}
-.or .ft:has(.oteams){border-top:0}
+/* pied des cartes d'ordre : ligne des teams (alignée sur la rangée), puis boutons sous une bordure pleine largeur */
+.or .oteams{padding:8px 10px 6px;align-self:end}
+.or .oteams:empty{padding:0}
+.or .ft{justify-content:flex-end}
