@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.13.1';
+const APP_VERSION = '1.14.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -236,8 +236,12 @@ function checks() {
 
 function addAgent(id) {
   if (inTeam(id) >= AG.get(id).max) { say(`${AG.get(id).nom} : maximum atteint.`); return false; }
+  const facBefore = teamFaction();
   team.agents.push(id);
   if (team.leader < 0) { const i = team.agents.findIndex(x => AG.get(x).leader); team.leader = i; }
+  // premier agent non Mercenaire : la faction de l'équipe devient le filtre de faction des agents
+  const facAfter = teamFaction();
+  if (!facBefore && facAfter) { F.agents.faction = new Set([facAfter]); if (tab === 'agents') renderFilters(); }
   changed(`${AG.get(id).nom} ajouté.` + (AG.get(id).valide ? '' : ' Attention : son équilibrage n\'est pas encore validé.'));
 }
 function removeAgent(idx) {
