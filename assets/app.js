@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -516,7 +516,9 @@ function halfKind(o, cls) {
   if (/benediction/.test(t)) return 'benediction';
   if (/ordre imperial/.test(t)) return 'imperial';
   if (o.cats.includes('Lames de Khaine')) return /\bvengeur/.test(d) ? 'vengeur' : /\bbanshee/.test(d) ? 'banshee' : /\bscorpion/.test(d) ? 'scorpion' : '';
-  return o.cats.includes('Classique') ? 'cl-' + cls : '';
+  if (o.cats.includes('Classique')) return 'cl-' + cls;
+  // moitié « Commandement » ou « Tactique de bataille » d'une carte spéciale (ex. Bénédiction de Martyr) : couleurs classiques
+  return /^commandement$/.test(t) ? 'cl-com' : /^tactique de bataille$/.test(t) ? 'cl-tac' : '';
 }
 const halfType = (o, cls) => { const t = cls === 'tac' ? o.typeTac : o.typeCom; return t ? prettyType(t) : cls === 'tac' ? 'Tactique de bataille' : 'Commandement'; };
 function ordreHalves(o) {
@@ -815,15 +817,12 @@ function changed(m) { renderTeam(); renderList(); writeHash(); if (m) say(m); }
 function exportText() {
   const L = [], fac = teamFaction(), tot = totalPts();
   L.push(`=== ${team.nom || 'Mon équipe'} ===`);
-  L.push(`Warhammer 40k Intervention · ${tot}/${MAX_PTS} pts${fac ? ' · ' + fac : ''}`);
+  L.push(`${tot} pts${fac ? ' · ' + fac : ''}`);
   L.push('');
   L.push(`AGENTS (${team.agents.length}) · ${agentPts()} pts`);
   team.agents.forEach((id, i) => {
     const a = AG.get(id), lead = team.leader === i;
-    const p = a.sain;
-    const st = [`PV ${p.pv}`, p.nc && p.nc !== '-' ? `Combat ${p.nc}×${p.vc}` : null, p.nt && p.nt !== '-' ? `Tir ${p.nt}×${p.vt}` : null, `Déf ${p.vd}`, `Mv ${p.mv}`].filter(Boolean).join(' · ');
     L.push(`${lead ? '★' : '-'} ${a.nom} (${a.pts} pts)${lead ? ' [LEADER' + (a.leader ? ' : ' + stripTags(a.leader).replace(/^Leader\s*-\s*/i, '') : '') + ']' : ''}`);
-    L.push(`    ${st}`);
   });
   L.push('');
   L.push(`CARTES D'ORDRE (${team.ordres.length})${extraCount() ? ` · ${extraCount()} supplémentaire${extraCount() > 1 ? 's' : ''} = ${ordreCost() > 8 ? '?' : ordreCost()} pts` : ''}`);
