@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -807,7 +807,11 @@ function renderTeam() {
       <span class="n" data-open="${id}">${esc(a.nom)}${a.valide ? '' : ' <span class="nv" title="Équilibrage non validé" aria-label="Équilibrage non validé">⚠</span>'}${n > 1 ? ` <span class="mult" aria-label="${n} exemplaires">×${n}</span>` : ''}</span><span class="p">${a.pts * n} pts</span><button data-rm="${idx[n - 1]}" aria-label="Retirer ${n > 1 ? 'un exemplaire de ' : ''}${esc(a.nom)}">✕</button></li>`;
   }).join('') || '<li class="ph">Aucun agent</li>';
   const { alloc, cover } = freeInfo();
-  const oli = (id, extra) => { const o = OR.get(id); return `<li class="oli"><button class="n on" data-openo="${id}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
+  // cartes en conflit : même nom de tactique ou de commandement qu'une autre carte de l'équipe
+  const nameCount = key => team.ordres.reduce((c, i) => { const k = norm(OR.get(i)[key]); c[k] = (c[k] || 0) + 1; return c; }, {});
+  const ct = nameCount('tactique'), cc = nameCount('commandement');
+  const clash = id => { const o = OR.get(id), t = ct[norm(o.tactique)] > 1, c = cc[norm(o.commandement)] > 1; return t || c ? [t, c] : null; };
+  const oli = (id, extra) => { const o = OR.get(id), cl = clash(id); return `<li class="oli${cl ? ' clash' : ''}"${cl ? ` title="Nom en double avec une autre carte : ${esc([cl[0] && o.tactique, cl[1] && o.commandement].filter(Boolean).join(', '))}"` : ''}><button class="n on" data-openo="${id}" title="Voir la carte"><span class="oh tac ${halfKind(o, 'tac')}">${esc(o.tactique)}</span><span class="oh com ${halfKind(o, 'com')}">${esc(o.commandement)}</span></button>${extra}<button data-rmo="${id}" aria-label="Retirer ${esc(o.tactique)}">✕</button></li>`; };
   const groups = [...alloc].map(([cat, { n, label }]) => {
     const ids = team.ordres.filter((id, i) => cover[i] === cat), full = ids.length >= n;
     return `<li class="fgrp"><details data-cat="${esc(cat)}"${freeClosed.has(cat) ? '' : ' open'}><summary><span>${esc(label)} gratuites</span><span class="cnt${full ? ' full' : ''}">${ids.length}/${n}</span></summary>
