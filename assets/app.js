@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -528,7 +528,7 @@ function ordreHalves(o) {
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o), used = ordreTeams.get(o.id);
   return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}
-    <div class="ft">${used ? `<span class="small mute">${esc(used.join(', '))}</span>` : ''}
+    <div class="ft">${used ? `<span class="small mute oteams">${esc(used.join(', '))}</span>` : ''}
     <button class="det" data-openo="${o.id}">Détails${synBadge(o)}</button><button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
 }
 // Détail d'une carte d'ordre (depuis la colonne de l'équipe)
