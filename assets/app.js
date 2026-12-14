@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.9.3';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -626,9 +626,9 @@ document.addEventListener('click', e => {
   }
   else if (t.dataset.load || t.dataset.loadalt) {
     loadTeam(D.teams[+(t.dataset.load || t.dataset.loadalt)], !!t.dataset.loadalt);
-    // remonter en haut de la page pour voir l'équipe chargée (sur mobile : ouvrir le panneau de l'équipe)
-    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    if (mobileMQ.matches) teamSheet(true);
+    // ordinateur : remonter en haut de la page pour voir l'équipe chargée
+    if (mobileMQ.matches) teamSheet(true);   // mobile : la page ne bouge pas, le panneau de l'équipe s'ouvre
+    else scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
 });
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
