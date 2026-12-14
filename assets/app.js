@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.9.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -561,7 +561,8 @@ function teamCard(t) {
   const pts = t.agents.reduce((s, i) => s + AG.get(i).pts, 0);
   const li = (i, alt) => `<li class="${alt ? 'alt' : ''}"><a href="#" data-open="${i}">${esc(AG.get(i).nom)}</a> (${AG.get(i).pts} pts)${alt ? ' — alternatif' : ''}</li>`;
   const bn = TEAM_BANNERS[norm(t.nom)];
-  const img = bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">` : imgTag(t.img, 'Carte de liste ' + t.nom, 'teamimg', 'remove', 'loading="lazy"');
+  const img = bn ? `<img class="teambanner" src="assets/teams/${bn}.webp" alt="" loading="lazy">`
+    : '<div class="teambanner pending" role="img" aria-label="Illustration en attente"><span>Image en attente</span></div>';
   return `<article class="tm-card">${img}<h3>${esc(t.nom)}</h3><p class="desc">${esc(stripTags(t.desc))}</p>
     <div class="small mute">${t.agents.length} agents · ${pts} pts d'agents</div>
     <ul>${t.agents.map(i => li(i)).join('')}${t.alternatifs.map(i => li(i, 1)).join('')}${t.libres.map(l => `<li class="alt">${esc(l)}</li>`).join('')}</ul>

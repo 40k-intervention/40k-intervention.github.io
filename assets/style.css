@@ -497,3 +497,4 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .box h2 .hpts{float:right;font:600 14px Inter,sans-serif;text-transform:none;letter-spacing:0;color:#fff;line-height:1.6}
 .or .cl-tac .ban{background:#e35d00;color:#fff}
 .or .cl-com .ban{background:#b3191f;color:#fff}
+.teambanner.pending{display:flex;align-items:center;justify-content:center;background:#4a4e52;color:#c9cdd1;font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em}

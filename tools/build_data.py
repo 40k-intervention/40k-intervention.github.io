@@ -125,16 +125,24 @@ def main(path):
     ws = wb["teams préconstruites"]
     name_to_id = {norm(a["nom"]): a["id"] for a in agents}
     teams, warnings = [], []
+    # colonnes repérées par leur en-tête : agents = de « agent 1 » jusqu'avant « ordre 1 » (colonnes sans titre comprises),
+    # ordres = colonnes « ordre N ». Résiste à l'ajout de colonnes d'agents.
+    head = [str(h or "").strip().lower() for h in next(ws.iter_rows(max_row=1, values_only=True))]
+    o_cols = [k for k, h in enumerate(head) if re.match(r"^ordre\s*\d+$", h)]
+    a_first = next(k for k, h in enumerate(head) if re.match(r"^agent\s*\d+$", h))
+    a_cols = list(range(a_first, o_cols[0]))
     for i, r in enumerate(ws.iter_rows(min_row=2, values_only=True)):
         if not r[0]:
             continue
         t = {"nom": clean(r[0]), "desc": clean(r[1]), "img": "Teams Preconstruites_%02d.png" % (len(teams) + 1),
              "agents": [], "alternatifs": [], "ordres": [], "libres": []}
-        for v in r[2:8]:
+        for v in (r[k] for k in a_cols if k < len(r)):
             if not v:
                 continue
             alt = "alternatif" in v.lower()
             n = strip_tags(re.sub(r"<fs=\d+>.*?</fs>", "", v))
+            if not n.strip():
+                continue
             mult = 1
             m = re.match(r"^(.*?)\s*x(\d)$", n)
             if m:
@@ -146,7 +154,7 @@ def main(path):
                 continue
             for _ in range(mult):
                 (t["alternatifs"] if alt else t["agents"]).append(aid)
-        for v in r[8:12]:
+        for v in (r[k] for k in o_cols if k < len(r)):
             if not v:
                 continue
             k = norm(v).replace(" //", " //").strip()
