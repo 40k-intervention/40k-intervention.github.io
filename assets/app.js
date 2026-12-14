@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -268,10 +268,16 @@ function loadTeam(t, withAlt) {
 /* ------------------------------------------------------------------ partage via l'adresse */
 const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+// Application installée (écran d'accueil) : l'équipe est aussi enregistrée dans le téléphone et retrouvée à la réouverture.
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const STORE_KEY = 'intervention.team';
+const store = { get() { try { return localStorage.getItem(STORE_KEY) || ''; } catch (e) { return ''; } },
+  set(v) { try { v ? localStorage.setItem(STORE_KEY, v) : localStorage.removeItem(STORE_KEY); } catch (e) { /* stockage indisponible */ } } };
 function writeHash() {
   const h = team.agents.length || team.ordres.length || team.nom !== 'Mon équipe'
     ? '#e=' + b64e(JSON.stringify({ n: team.nom, a: team.agents, l: team.leader, o: team.ordres })) : ' ';
   history.replaceState(null, '', h === ' ' ? location.pathname + location.search : h);
+  if (isApp()) store.set(h === ' ' ? '' : h);
 }
 function readHash() {
   const m = location.hash.match(/#e=([\w-]+)/);
@@ -926,6 +932,7 @@ $('#share').addEventListener('click', async () => {
 /* ------------------------------------------------------------------ démarrage */
 $('#ver').textContent = 'v' + APP_VERSION;
 $('#gen').textContent = new Date(D.genere).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+if (isApp() && !location.hash && store.get()) history.replaceState(null, '', store.get());   // réouverture de l'application
 readHash();
 addEventListener('hashchange', () => { readHash(); renderTeam(); renderList(); });
 renderFilters(); renderTeam(); renderList();
