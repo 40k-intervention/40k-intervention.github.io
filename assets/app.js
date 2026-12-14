@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -280,13 +280,13 @@ function readHash() {
 const F = {
   agents: { q: '', regles: new Set(), faction: new Set(), ptsMin: '', ptsMax: '', mots: new Set(), socle: new Set(), team: '', valide: true, leader: false, compat: false, sort: 'faction' },
   ordres: { q: '', cats: new Set(), timing: new Set(), syn: false, used: false, inteam: false, sort: 'ordre' },
-  teams: { q: '', faction: new Set(), sort: 'ordre' }
+  teams: { q: '', faction: new Set(), sort: 'nom' }
 };
 let tab = 'agents', view = 'carte';
 const SORTS = {
   agents: [['faction', 'Faction puis nom'], ['nom', 'Nom'], ['ptsA', 'Points croissants'], ['ptsD', 'Points décroissants'], ['pv', 'Points de vie'], ['mv', 'Mouvement']],
   ordres: [['ordre', 'Ordre du tableur'], ['tac', 'Tactique (A→Z)'], ['com', 'Commandement (A→Z)']],
-  teams: [['ordre', 'Ordre du tableur'], ['nom', 'Nom'], ['nb', "Nombre d'agents"]]
+  teams: [['nom', 'Nom'], ['ordre', 'Ordre du tableur'], ['nb', "Nombre d'agents"]]
 };
 
 function count(arr, key) { const c = new Map(); arr.forEach(x => [].concat(key(x)).forEach(k => k != null && String(k).trim() && k !== '?' && c.set(k, (c.get(k) || 0) + 1))); return c; }
