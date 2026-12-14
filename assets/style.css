@@ -504,3 +504,4 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .or .oteams{padding:8px 10px 6px;align-self:end}
 .or .oteams:empty{padding:0}
 .or .ft{justify-content:flex-end}
+#list .or[data-card]{cursor:pointer}

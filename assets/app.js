@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.11.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -527,7 +527,7 @@ function ordreHalves(o) {
 }
 function ordreCard(o, kw) {
   const inT = team.ordres.includes(o.id), syn = synergy(o), used = ordreTeams.get(o.id);
-  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}
+  return `<article class="or${inT ? ' in' : ''}${o.cats.includes('Classique') ? ' classique' : ''}" data-card="${o.id}">${ordreHalves(o)}
     <div class="oteams small mute">${used ? esc(used.join(', ')) : ''}</div>
     <div class="ft"><button class="det" data-openo="${o.id}">Détails${synBadge(o)}</button><button class="add ${inT ? '' : 'pri'}" data-ordre="${o.id}">${inT ? 'Retirer' : 'Ajouter'}</button></div></article>`;
 }
@@ -611,6 +611,9 @@ function flyToTeam(from, img, a, target) {
 document.addEventListener('click', e => {
   const oo = e.target.closest('#list [data-openo]');
   if (oo) { openOrdre(+oo.dataset.openo); return; }
+  // clic n'importe où sur une carte d'ordre de la liste (hors boutons) : ouvrir son détail
+  const oc = e.target.closest('#list .or[data-card]');
+  if (oc && !e.target.closest('button, a')) { openOrdre(+oc.dataset.card); return; }
   const t = e.target.closest('[data-add],[data-open],[data-ordre],[data-load],[data-loadalt]');
   if (!t) return;
   if (t.dataset.add) {
