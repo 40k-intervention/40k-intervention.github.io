@@ -498,3 +498,5 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .or .cl-tac .ban{background:#e35d00;color:#fff}
 .or .cl-com .ban{background:#b3191f;color:#fff}
 .teambanner.pending{display:flex;align-items:center;justify-content:center;background:#4a4e52;color:#c9cdd1;font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.tm-card h3{display:flex;align-items:center;gap:10px}
+.tm-card .tmfac{width:28px;height:28px;object-fit:contain;flex:none}
