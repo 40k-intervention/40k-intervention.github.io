@@ -538,4 +538,4 @@ header .act{display:flex;gap:8px;align-items:center}
 .installbtn{display:inline-flex;align-items:center;margin:0 0 10px;border:1px solid #fff;background:var(--black);color:#fff;border-radius:8px;padding:6px 12px;font-size:14px}
 .installbtn[hidden]{display:none}
 .installbtn:hover{border-color:var(--acc)}
-#tOrdres li.oli.clash{border:2px solid var(--err);box-shadow:0 0 0 1px var(--err) inset}
+#tOrdres li.oli.clash{border:1px solid var(--err)}
