@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -624,8 +624,12 @@ document.addEventListener('click', e => {
     toggleOrdre(id);
     if (adding && from) { const o = OR.get(id); flyToTeam(from, '', { nom: o.tactique + ' // ' + o.commandement }, (li => li && !li.offsetParent ? li.closest('details')?.querySelector('summary') : li)($(`#tOrdres [data-rmo="${id}"]`)?.closest('li'))); }
   }
-  else if (t.dataset.load) loadTeam(D.teams[+t.dataset.load], false);
-  else if (t.dataset.loadalt) loadTeam(D.teams[+t.dataset.loadalt], true);
+  else if (t.dataset.load || t.dataset.loadalt) {
+    loadTeam(D.teams[+(t.dataset.load || t.dataset.loadalt)], !!t.dataset.loadalt);
+    // remonter en haut de la page pour voir l'équipe chargée (sur mobile : ouvrir le panneau de l'équipe)
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    if (mobileMQ.matches) teamSheet(true);
+  }
 });
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
   tab = b.dataset.tab;
