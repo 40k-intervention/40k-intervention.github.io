@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -15,7 +15,7 @@ window.imgFallback = (el, f, fail) => {
 const imgTag = (f, alt, cls, fail, extra = '') =>
   `<img class="${cls}" ${extra} src="${webp(f)}" alt="${esc(alt)}" onerror="imgFallback(this,'${f.replace(/'/g, "\\'")}','${fail}')">`;
 const MAX_PTS = 30;
-const EXTRA_COST = [0, 2, 4, 8];            // ordres supplémentaires : 1 = 2 pts, 2 = 4 pts, 3 = 8 pts
+const EXTRA_COST = [0, 2, 6, 14];           // coût cumulé des ordres de base au-delà de 2 : 3e carte 2 pts, 4e 4 pts, 5e 8 pts (5 au maximum)
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s ?? '').replace(/<[^>]+>/g, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/’/g, "'").toLowerCase().trim();
@@ -215,7 +215,7 @@ function checks() {
   const fac = new Set(team.agents.map(i => AG.get(i)).filter(a => !a.mercenaire).map(a => a.faction));
   if (fac.size > 1) r.push(['e', `Agents de factions différentes (${[...fac].join(', ')}) : une équipe n'a qu'une faction, sauf agents à règle Mercenaire.`]);
   if (paidCount() < 2) r.push(['e', `Au moins 2 cartes d'ordre de base (${paidCount()}/2)${paidCount() < team.ordres.length ? ', en plus des cartes gratuites' : ''}.`]);
-  if (extraCount() > 3) r.push(['e', `${extraCount()} ordres supplémentaires : 3 au maximum.`]);
+  if (extraCount() > 3) r.push(['e', `${paidCount()} cartes d'ordre de base : 5 au maximum (les cartes gratuites ne comptent pas).`]);
   const dup = (key, label) => {
     const c = {}; team.ordres.forEach(i => { const k = norm(OR.get(i)[key]); c[k] = (c[k] || 0) + 1; });
     const d = Object.entries(c).filter(([, n]) => n > 1).map(([k]) => team.ordres.map(i => OR.get(i)[key]).find(x => norm(x) === k));
@@ -817,7 +817,7 @@ function renderTeam() {
   const base = `<li class="sub"><span>Ordres de base</span><span class="cnt${paid.length >= 2 ? ' full' : ''}">${Math.min(paid.length, 2)}/2</span></li>` +
     (paid.map((id, k) => { const j = k - 2;   // j-ième carte supplémentaire
       const c = j < 0 ? 0 : j < 3 ? EXTRA_COST[j + 1] - EXTRA_COST[j] : null;
-      return oli(id, `<span class="p"${c === null ? ' title="Plus de 3 cartes supplémentaires : non autorisé"' : ''}>${c === null ? '✕ max' : c + ' pts'}</span>`); }).join('') || '<li class="ph">Aucune carte d\'ordre</li>');
+      return oli(id, `<span class="p"${c === null ? ' title="Plus de 5 cartes d\'ordre de base : non autorisé"' : ''}>${c === null ? '✕ max' : c + ' pts'}</span>`); }).join('') || '<li class="ph">Aucune carte d\'ordre</li>');
   $('#tOrdres').innerHTML = groups + base;
   const agPts = team.agents.reduce((t, i) => t + AG.get(i).pts, 0), orPts = ordreCost();
   $('#hAg').textContent = agPts + ' pts'; $('#hOr').textContent = (orPts >= 99 ? '—' : orPts) + ' pts';
