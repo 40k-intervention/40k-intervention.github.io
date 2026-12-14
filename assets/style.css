@@ -529,3 +529,7 @@ header .act{display:flex;gap:8px;align-items:center}
 .tm-card .tmlist .lead{width:18px;flex:none;text-align:center;color:var(--acc)}
 .tm-card .tmlist li.alt{opacity:.8;border-style:dashed}
 .tm-card .tmlist .alttag{display:inline-block;margin-left:4px;padding:0 5px;border:1px solid var(--mute);border-radius:5px;font-size:11px;color:var(--mute);line-height:16px}
+
+/* colonne de l'équipe : contour vert lumineux tant que l'équipe est légale */
+#team .box{transition:border-color .3s,box-shadow .3s}
+#team .box.legal{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),0 0 18px color-mix(in srgb,var(--ok) 45%,transparent)}

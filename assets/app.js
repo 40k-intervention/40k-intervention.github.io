@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -821,7 +821,9 @@ function renderTeam() {
   $('#tOrdres').innerHTML = groups + base;
   const agPts = team.agents.reduce((t, i) => t + AG.get(i).pts, 0), orPts = ordreCost();
   $('#hAg').textContent = agPts + ' pts'; $('#hOr').textContent = (orPts >= 99 ? '—' : orPts) + ' pts';
-  $('#checks').innerHTML = checks().map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
+  const ck = checks();
+  $('#team .box').classList.toggle('legal', ck.some(c => c[0] === 'o'));   // équipe légale : contour vert
+  $('#checks').innerHTML = ck.map(([k, t]) => `<li class="${k}"><span>${{ e: '✕', w: '!', o: '✓' }[k]}</span><span>${esc(t)}</span></li>`).join('');
 }
 $('#tOrdres').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cat) d.open ? freeClosed.delete(d.dataset.cat) : freeClosed.add(d.dataset.cat); }, true);
 // Nouveau leader : il passe en tête de liste, avec une animation de glissement (FLIP) des lignes.
