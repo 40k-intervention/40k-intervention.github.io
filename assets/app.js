@@ -3,7 +3,7 @@
 'use strict';
 const D = window.DATA;
 // Version de l'application (à incrémenter à chaque mise en ligne notable), affichée dans le pied de page.
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 const IMG = 'output_img/';
 // image compressée (output_img/*.webp), sinon PNG d'origine (output_img/*.png), sinon message
 const webp = f => IMG + f.replace(/ /g, '_').replace(/\.png$/, '.webp');
@@ -533,13 +533,15 @@ function ordreCard(o, kw) {
 }
 // Détail d'une carte d'ordre (depuis la colonne de l'équipe)
 function openOrdre(id) {
-  const o = OR.get(id), inT = team.ordres.includes(id), used = ordreTeams.get(id), syn = synergy(o);
-  $('#dlgBody').innerHTML = `<div class="dlgo"><div class="head"><h2>${esc(o.tactique)} // ${esc(o.commandement)}</h2>${navBtns('ordres', id)}<button class="x" data-close aria-label="Fermer">✕</button></div>
+  const o = OR.get(id), inT = team.ordres.includes(id), used = ordreTeams.get(id), syn = synergy(o), nav = navBtns('ordres', id);
+  $('#dlgBody').innerHTML = `<div class="dlgo"><div class="head"><div class="htitle"><h2>${esc(o.tactique)} // ${esc(o.commandement)}</h2>${nav.pos}</div><button class="x" data-close aria-label="Fermer">✕</button></div>
     <article class="or${o.cats.includes('Classique') ? ' classique' : ''}">${ordreHalves(o)}</article>
     <p class="small mute">Type : ${esc(o.cats.join(', '))}${used ? ' · Teams préconstruites : ' + esc(used.join(', ')) : ''}</p>${synHtml(o)}
     <div class="row"><button class="${inT ? '' : 'pri'}" data-ordre="${id}" data-close>${inT ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</button></div></div>`;
   $('#dlg').classList.add('narrow');
+  $('#dlgBody').insertAdjacentHTML('beforeend', nav.arrows);
   if (!$('#dlg').open) $('#dlg').showModal();
+  placeNav();
 }
 // Bannières d'illustration des teams préconstruites (remplacent l'image de la carte de liste, qui doublonne la description)
 const TEAM_BANNERS = {
@@ -709,9 +711,18 @@ function navBtns(kind, id) {
   let seq = navSeq(kind); if (!seq.includes(id)) seq = kind === 'agents' ? D.agents.map(a => a.id) : D.ordres.map(o => o.id);
   const k = seq.indexOf(id), prev = seq[k - 1], next = seq[k + 1];
   const name = x => kind === 'agents' ? AG.get(x).nom : OR.get(x).tactique + ' // ' + OR.get(x).commandement;
-  const b = (x, dir, ch) => x == null ? `<span class="navph"></span>` : `<button class="nav" data-nav="${kind}:${x}" data-dir="${dir}" title="${esc(name(x))}" aria-label="${dir === 'prev' ? 'Précédent' : 'Suivant'} : ${esc(name(x))}">${ch}</button>`;
-  return `<div class="navs">${b(prev, 'prev', '‹')}<span class="navpos">${k + 1}/${seq.length}</span>${b(next, 'next', '›')}</div>`;
+  const b = (x, dir, ch) => x == null ? '' : `<button class="navarrow ${dir}" data-nav="${kind}:${x}" data-dir="${dir}" title="${esc(name(x))}" aria-label="${dir === 'prev' ? 'Précédent' : 'Suivant'} : ${esc(name(x))}">${ch}</button>`;
+  return { pos: `<p class="navpos">${kind === 'agents' ? 'Agent' : 'Carte'} ${k + 1} sur ${seq.length}</p>`, arrows: b(prev, 'prev', '‹') + b(next, 'next', '›') };
 }
+// flèches à l'extérieur de la fenêtre, centrées verticalement (collées aux bords de l'écran s'il n'y a pas la place)
+function placeNav() {
+  const d = $('#dlg'); if (!d.open) return;
+  const r = d.getBoundingClientRect(), w = 44, gap = 12;
+  const p = $('#dlg .navarrow.prev'), n = $('#dlg .navarrow.next'), top = (innerHeight - w) / 2 + 'px';
+  if (p) Object.assign(p.style, { top, left: Math.max(4, r.left - w - gap) + 'px' });
+  if (n) Object.assign(n.style, { top, left: Math.min(innerWidth - w - 4, r.right + gap) + 'px' });
+}
+addEventListener('resize', placeNav);
 $('#dlg').addEventListener('click', e => {
   const n = e.target.closest('[data-nav]'); if (!n) return;
   const [kind, x] = n.dataset.nav.split(':');
@@ -724,7 +735,7 @@ $('#dlg').addEventListener('keydown', e => {
 });
 function openAgent(id, wounded = false) {
   $('#dlg').classList.remove('narrow');
-  const a = AG.get(id), p = wounded ? a.estropie : a.sain, n = team.agents.filter(i => i === id).length;
+  const a = AG.get(id), p = wounded ? a.estropie : a.sain, n = team.agents.filter(i => i === id).length, nav = navBtns('agents', id);
   const teams = agentTeams.get(id) || [];
   const diff = JSON.stringify(a.sain.capas) !== JSON.stringify(a.estropie.capas) || ['pv', 'nc', 'vc', 'nt', 'vt', 'vd', 'mv'].some(k => a.sain[k] !== a.estropie[k]);
   $('#dlgBody').innerHTML = `<div class="dlg">
@@ -732,7 +743,7 @@ function openAgent(id, wounded = false) {
       ${imgTag(p.img, 'Carte ' + (wounded ? 'estropiée' : 'saine') + ' de ' + a.nom, 'bigimg', 'bigimg')}
     </div>
     <div>
-      <div class="head"><h2>${esc(a.nom)}</h2>${navBtns('agents', id)}<button class="x" data-close aria-label="Fermer">✕</button></div>
+      <div class="head"><div class="htitle"><h2>${esc(a.nom)}</h2>${nav.pos}</div><button class="x" data-close aria-label="Fermer">✕</button></div>
       <div class="small mute">${esc(a.faction)} · ${a.pts} pts · socle ${esc(a.socle)}${a.illustrateur ? ' · illu. ' + esc(a.illustrateur) : ''}</div>
       ${a.valide ? '' : '<div class="alert" role="note"><b>⚠ Équilibrage non validé</b>Les caractéristiques et capacités de cet agent peuvent encore changer.</div>'}
       <div class="tog seg" role="group" aria-label="Profil"><button data-w="0" aria-pressed="${!wounded}">Sain</button><button data-w="1" aria-pressed="${wounded}">Estropié${diff ? '' : ' (identique)'}</button></div>
@@ -748,7 +759,9 @@ function openAgent(id, wounded = false) {
       <div class="row">${addBtn(a, 'pri', 'Ajouter à mon équipe').replace('<button ', '<button data-close ')}</div>
     </div></div>`;
   $('#dlgBody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => openAgent(id, b.dataset.w === '1'));
+  $('#dlgBody').insertAdjacentHTML('beforeend', nav.arrows);
   if (!$('#dlg').open) $('#dlg').showModal();
+  placeNav();
 }
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) setTimeout(() => d.close()); });

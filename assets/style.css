@@ -506,10 +506,10 @@ footer .legal{margin:8px 0 0;font-size:12px;line-height:1.5;max-width:900px;opac
 .or .ft{justify-content:flex-end}
 #list .or[data-card]{cursor:pointer}
 
-/* navigation précédent / suivant dans la fenêtre de détail */
-.navs{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
-.dlg .head .navs + .x,.dlgo .head .navs + .x{margin-left:6px}
-.navs .nav{width:36px;height:36px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;border:1px solid #fff;background:var(--black);color:#fff}
-.navs .nav:hover{border-color:var(--acc);color:var(--acc)}
-.navs .navph{width:36px;height:36px}
-.navpos{font-size:12px;color:var(--mute);min-width:44px;text-align:center}
+/* navigation précédent / suivant : flèches à l'extérieur de la fenêtre, position sous le nom */
+.navarrow{position:fixed;z-index:5;width:44px;height:44px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid #fff;background:var(--black);color:#fff;font-size:28px;line-height:1;box-shadow:0 4px 14px #000a}
+.navarrow:hover{border-color:var(--acc);color:var(--acc)}
+.head .htitle{flex:1;min-width:0}
+.head .htitle h2{margin:0}
+.navpos{margin:2px 0 0;font-size:12px;color:var(--mute);text-transform:none;letter-spacing:0}
